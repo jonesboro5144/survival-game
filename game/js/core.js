@@ -51,6 +51,6 @@ function resetGame(){
 }
 function showMsg(t,s){msgEl.textContent=t;G.msgT=s||3}
 function showLog(t,c){
-  G.log.push({t,c:c||'#e8dcc0'});if(G.log.length>4)G.log.shift();
+  G.log.push({t,c:c||'#e8dcc0'});if(G.log.length>3)G.log.shift();
   document.getElementById('eventlog').innerHTML=G.log.map(e=>'<div style="color:'+e.c+'">'+e.t+'</div>').join('');
 }

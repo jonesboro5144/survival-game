@@ -116,6 +116,7 @@ function applyShot(){
   if(!SHOT)return false;
   G.shotMode=true;
   resetGame();
+  G.zoom=null;G.camDY=0;
   const p=G.player,f=G.fire;
   if(SHOT==='start'){
     // COVER — dusk, the fullest single frame: Lv.2 fire fully visible (no tree over it),
@@ -156,9 +157,13 @@ function applyShot(){
     // DAY — fishing at the pond: the second food line, a wall + trap by the fire,
     // deer, crate, sun — the journal shows "Catch a fish ✓"
     G.state='playing';G.time=0.22;
-    p.x=ponds[0].x-180;p.y=ponds[0].y+120;p.face=-0.59;p.wood=8;p.berries=5;p.stone=3;p.fish=2;p.hunger=90;p.warmth=98;G.score=268;
+    // v6: the player stands on the near bank, inside doGather's 127.5px pond
+    // range (v5 staged it ~216px away — too far to really fish), so the catch
+    // below is real; the camera nudges down so the fire and walls stay in frame
+    p.x=ponds[0].x-90;p.y=ponds[0].y+60;p.face=-0.59;p.wood=8;p.berries=5;p.stone=3;p.fish=1;p.hunger=90;p.thirst=100;p.warmth=98;G.score=268;
     p.weapon={name:'Stone Axe',atk:6,reach:0};
-    G.stats={wood:18,walls:3,traps:1,fish:2,wolf:0,spider:0,skeleton:0,queen:0,alpha:0};
+    G.stats={wood:18,walls:3,traps:1,fish:1,wolf:0,spider:0,skeleton:0,queen:0,alpha:0};
+    G.camDY=60;
     G.flags.weapon=true;
     f.fuel=74;f.lv=2;
     G.flags.fish=true;G.flags.trap=true;
@@ -167,17 +172,18 @@ function applyShot(){
       {x:f.x,y:f.y-60,horiz:true,hp:3},
       {x:f.x+110,y:f.y-60,horiz:true,hp:3}];
     G.traps=[{x:f.x+170,y:f.y-60,hp:2}];
-    addFloat(f.x,f.y-86,'Wall built!');
-    addFloat(p.x,p.y-30,'+1 fish 🐟','#6ab0e8');
+    addFloat(f.x-110,f.y-100,'Wall built!');
     crates[0].x=f.x+210;crates[0].y=f.y-70;
     deer[0].x=p.x-260;deer[0].y=p.y-160;deer[0].state='graze';
     deer[1].x=p.x+300;deer[1].y=p.y+120;deer[1].state='graze';
     overlay.style.display='none';hud.style.display='flex';document.getElementById('craftbar').style.display='flex';setStatus('playing');
     showMsg('The pond feeds you — fish when you are not thirsty',3);
     showLog('☀ Dawn of Day 1','#ffd98a');
-    showLog('🎣 Caught a fish!','#6ab0e8');
     showLog('⚒ Stone Axe crafted · ATK 6','#ffd98a');
     showLog('🧱 Wall built (-3 wood)','#a8c98a');
+    // the catch itself is real: doGather() from inside pond range
+    G.fishCd=0;doGather();
+    showMsg('The pond feeds you — fish when you are not thirsty',3);
     return true;
   }
   if(SHOT==='craft'){
@@ -243,6 +249,47 @@ function applyShot(){
     showMsg('⚠ The Spider Queen stirs — hold the firelight!',3);
     showLog('🌙 Night falls — wolves are coming','#c9a0e8');
     showLog('👑 The Alpha Wolf has come','#ff8a6a');
+    showLog('🕷 The Spider Queen has come','#c9a0e8');
+    showLog('🪤 Trap! -6','#ffd98a');
+    return true;
+  }
+  if(SHOT==='breach'){
+    // BREACH — the cover: a real boss fight frozen a heartbeat after the blade
+    // lands. Foggy Night 3, 28 health, 31 hunger, 28% fuel, 3 wood. The wall
+    // and the trap are built with the real actions, the Queen takes a real
+    // -22 blade hit (Obsidian Blade ATK 22) and a real -6 trap hit in one
+    // controlled enemy tick — so 200/228 HP is earned, not staged. The camera
+    // zooms ~1.5x on the fight (see G.zoom in render.js).
+    G.state='playing';G.time=0.72;G.day=3;
+    p.weapon={name:'Obsidian Blade',atk:22,reach:0};
+    p.wood=8;p.stone=1;p.berries=3;p.fish=1;p.hunger=31;p.thirst=58;p.warmth=44;p.hp=28;G.score=640;
+    G.stats={wood:31,walls:5,traps:2,fish:4,wolf:6,spider:3,skeleton:2,queen:0,alpha:0};
+    G.flags.fish=true;G.flags.trap=true;G.flags.cook=true;G.flags.weapon=true;
+    f.fuel=28;f.lv=1;G.raining=false;G.fog=true;
+    // build the wall (vertical, 110,-40) and the trap (108,92) for real —
+    // 3 wood left afterwards, exactly as the HUD shows
+    p.x=f.x+110;p.y=f.y+18;p.face=-Math.PI/2;doBuild();
+    p.x=f.x+50;p.y=f.y+92;p.face=0;doTrap();
+    // the Queen stalking in, and one wolf closing from the right
+    G.queen={x:f.x+125,y:f.y+70,hp:228,max:228,sp:70,state:'stalk',t:3,lunge:0,flash:0,ph:1,leg:0};
+    G.wolves=[{x:f.x+300,y:f.y+40,hp:4,sp:70,state:'stalk',t:4,lunge:0,flash:0,dead:false,ph:2,leg:0}];
+    G.spiders=[];G.skeletons=[];G.alpha=null;
+    clearTreesAround([{x:f.x,y:f.y},{x:f.x+45,y:f.y+70},{x:f.x+125,y:f.y+70},{x:f.x+110,y:f.y-40},{x:f.x+108,y:f.y+92},{x:f.x+300,y:f.y+40}],160);
+    for(const r of rocks){if(dist(r.x,r.y,f.x+91,f.y+70)<130){r.x=f.x-760;r.y=f.y-560}}
+    // the survivor, blade raised — the real swing, then one enemy tick
+    p.x=f.x+45;p.y=f.y+70;p.face=0;
+    doChop();
+    updateFoes(0.1);
+    G.swing=0.6;G.shake=0;G.chopCd=0;
+    // the 'Trap set!' float would sit on the Queen — drop it, keep the rest
+    G.floats=G.floats.filter(fl=>fl.t!=='Trap set!');
+    G.zoom={k:1.5,fx:f.x+62,fy:f.y+35};
+    overlay.style.display='none';hud.style.display='flex';document.getElementById('craftbar').style.display='flex';setStatus('playing');
+    // capture layout: the journal and threat census go quiet so the boss bar,
+    // the trap and the wall carry the frame
+    document.getElementById('journal').style.display='none';
+    document.getElementById('threat').style.display='none';
+    showMsg('⚠ The Spider Queen stirs — hold the firelight!',3);
     showLog('🕷 The Spider Queen has come','#c9a0e8');
     showLog('🪤 Trap! -6','#ffd98a');
     return true;

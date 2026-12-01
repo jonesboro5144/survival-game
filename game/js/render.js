@@ -130,7 +130,7 @@ function drawStump(s,camX,camY){
   ctx.beginPath();ctx.ellipse(sx,sy-2,s.r*.4,s.r*.22,0,0,6.29);ctx.stroke();
 }
 
-function drawWolf(w,camX,camY,alpha){
+function drawWolf(w,camX,camY,alpha,dy){
   const sx=w.x-camX,sy=w.y-camY;
   const sc=alpha?1.55:1;
   if(sx<-90||sx>W+90||sy<-90||sy>H+90)return;
@@ -155,15 +155,15 @@ function drawWolf(w,camX,camY,alpha){
   const wState=w.state==='stalk'?'STALKING':w.state==='lunge'?'LUNGING':'HUNTING';
   if(alpha){
     ctx.fillStyle='#ffb347';ctx.font='bold 13px Georgia';ctx.textAlign='center';
-    ctx.fillText('ALPHA WOLF · '+wState,sx,sy-40*sc);ctx.textAlign='left';
+    ctx.fillText('ALPHA WOLF · '+wState,sx,sy-40*sc-(dy||0));ctx.textAlign='left';
   } else {
     ctx.fillStyle='rgba(255,220,120,0.85)';ctx.font='bold 10px Georgia';ctx.textAlign='center';
-    ctx.fillText('WOLF · '+wState,sx,sy-26*sc);ctx.textAlign='left';
+    ctx.fillText('WOLF · '+wState,sx,sy-26*sc-(dy||0));ctx.textAlign='left';
   }
 }
 /* v3 foes: spiders skitter low with purple glow, skeletons march bone-white,
    the Queen towers over both with a golden crown */
-function drawSpider(s,camX,camY,queen){
+function drawSpider(s,camX,camY,queen,dy){
   const sx=s.x-camX,sy=s.y-camY;
   const sc=queen?2.1:1;
   if(sx<-110||sx>W+110||sy<-110||sy>H+110)return;
@@ -171,9 +171,17 @@ function drawSpider(s,camX,camY,queen){
   const flip=Math.cos(a)<0;
   ctx.save();ctx.translate(sx,sy);
   ctx.fillStyle='rgba(0,0,0,0.4)';ctx.beginPath();ctx.ellipse(4,12*sc,24*sc,7*sc,0,0,6.29);ctx.fill();
+  if(queen){
+    // v6: cool halo + rim so the boss separates from the fog at a glance
+    const hg=ctx.createRadialGradient(0,-6,4,0,-6,64*sc);
+    hg.addColorStop(0,'rgba(127,212,255,0.20)');hg.addColorStop(1,'rgba(127,212,255,0)');
+    ctx.fillStyle=hg;ctx.beginPath();ctx.arc(0,-6,64*sc,0,6.29);ctx.fill();
+  }
   ctx.save();ctx.scale(sc,sc);
   const spr=queen?SPR_SPIDER_QUEEN:SPR_SPIDER;
+  if(queen){ctx.shadowColor='#7fd4ff';ctx.shadowBlur=14}
   drawSprite(spr,0,0,queen?2.4:2,flip);
+  ctx.shadowBlur=0;
   ctx.restore();
   const ex=Math.cos(a)*22*sc,ey=Math.sin(a)*22*sc;
   const px=Math.cos(a+1.57)*4*sc,py=Math.sin(a+1.57)*4*sc;
@@ -186,9 +194,9 @@ function drawSpider(s,camX,camY,queen){
   // v4: spiders climb (they ignore walls), the Queen hunts — the tag says so
   ctx.font=queen?'bold 13px Georgia':'bold 10px Georgia';ctx.textAlign='center';
   ctx.fillStyle=queen?'#ff8ae8':'rgba(201,160,232,0.9)';
-  ctx.fillText(queen?'SPIDER QUEEN · HUNTING':'SPIDER · CLIMBING',sx,sy-(queen?44:24)*sc);ctx.textAlign='left';
+  ctx.fillText(queen?'SPIDER QUEEN · HUNTING':'SPIDER · CLIMBING',sx,sy-(queen?44:24)*sc-(dy||0));ctx.textAlign='left';
 }
-function drawSkeleton(s,camX,camY){
+function drawSkeleton(s,camX,camY,dy){
   const sx=s.x-camX,sy=s.y-camY;
   if(sx<-70||sx>W+70||sy<-70||sy>H+70)return;
   const a=Math.atan2(G.player.y-s.y,G.player.x-s.x);
@@ -206,7 +214,7 @@ function drawSkeleton(s,camX,camY){
   ctx.shadowBlur=0;
   ctx.fillStyle='rgba(232,228,216,0.9)';ctx.font='bold 10px Georgia';ctx.textAlign='center';
   // v4: a skeleton at a wall is chewing through it — the tag says so
-  ctx.fillText(wallHit(s.x,s.y,14)?'SKELETON · CHEWING':'SKELETON · HUNTING',sx,sy-26);ctx.textAlign='left';
+  ctx.fillText(wallHit(s.x,s.y,14)?'SKELETON · CHEWING':'SKELETON · HUNTING',sx,sy-26-(dy||0));ctx.textAlign='left';
 }
 function drawDeer(d,camX,camY){
   const sx=d.x-camX,sy=d.y-camY;
@@ -304,9 +312,18 @@ function draw(){
   const p=G.player||newPlayer();
   // camera leads toward where the player faces, so danger ahead is visible
   const leadX=Math.cos(p.face||0)*70,leadY=Math.sin(p.face||0)*70;
-  const camX=clamp(p.x+leadX-W/2,0,WORLD.w-W),camY=clamp(p.y+leadY-H/2,0,WORLD.h-H);
+  let camX=clamp(p.x+leadX-W/2,0,WORLD.w-W),camY=clamp(p.y+leadY-H/2,0,WORLD.h-H);
+  // v6 breach cover: ~1.5x zoom on the fight, centred between fire and Queen —
+  // the camera transform applies to world + lighting + fire boundary together,
+  // while the boss bar and HUD stay in screen space
+  const Z=G.zoom||null;
+  if(Z){const k=Z.k;camX=clamp(Z.fx-W/(2*k),0,WORLD.w-W/k);camY=clamp(Z.fy-H/(2*k),0,WORLD.h-H/k)}
+  if(G.camDY)camY+=G.camDY;
   const shx=G.shake?R(-G.shake,G.shake):0,shy=G.shake?R(-G.shake,G.shake):0;
   ctx.save();ctx.translate(shx,shy);
+  if(Z)ctx.scale(Z.k,Z.k);
+  // screen-space drawing inside the zoomed pass resets to device coords
+  const unzoom=()=>{ctx.save();ctx.setTransform(DPR,0,0,DPR,DPR*shx,DPR*shy)};
   const cx=camX,cy=camY;
   const L=dayLight();
   drawGround(cx,cy);
@@ -358,14 +375,17 @@ function draw(){
   ents.push({y:G.fire.y,k:'fire',o:G.fire});
   ents.push({y:p.y,k:'player',o:p});
   ents.sort((a,b)=>a.y-b.y);
+  // v6: stagger foe name-tag heights by draw order (0/10/20px) so tags of foes
+  // standing close together cannot stack on one line
+  let foeI=0;
   for(const e of ents){
     if(e.k==='tree')drawTree(e.o,cx,cy);
     else if(e.k==='deer')drawDeer(e.o,cx,cy);
-    else if(e.k==='wolf')drawWolf(e.o,cx,cy,false);
-    else if(e.k==='spider')drawSpider(e.o,cx,cy,false);
-    else if(e.k==='skeleton')drawSkeleton(e.o,cx,cy);
-    else if(e.k==='queen')drawSpider(e.o,cx,cy,true);
-    else if(e.k==='alpha')drawWolf(e.o,cx,cy,true);
+    else if(e.k==='wolf')drawWolf(e.o,cx,cy,false,(foeI++%3)*10);
+    else if(e.k==='spider')drawSpider(e.o,cx,cy,false,(foeI++%3)*10);
+    else if(e.k==='skeleton')drawSkeleton(e.o,cx,cy,(foeI++%3)*10);
+    else if(e.k==='queen')drawSpider(e.o,cx,cy,true,(foeI++%3)*10);
+    else if(e.k==='alpha')drawWolf(e.o,cx,cy,true,(foeI++%3)*10);
     else if(e.k==='crate')drawCrate(e.o,cx,cy);
     else if(e.k==='wall')drawWall(e.o,cx,cy);
     else if(e.k==='trap')drawTrap(e.o,cx,cy);
@@ -395,18 +415,23 @@ function draw(){
       for(const s of stars){const sx=s.x-cx,sy=s.y-cy;if(sx<-4||sx>W+4||sy<-4||sy>H+4)continue;ctx.globalAlpha=0.25+0.55*Math.abs(Math.sin(performance.now()/1400+s.ph));ctx.fillStyle='#dfe8ff';ctx.beginPath();ctx.arc(sx,sy,s.s,0,6.29);ctx.fill()}
       ctx.globalAlpha=1;
       // moon glow, top-right of the screen
+      unzoom();
       const mx=W-150,my=90;
       const mg=ctx.createRadialGradient(mx,my,10,mx,my,150);
       mg.addColorStop(0,'rgba(230,235,255,0.28)');mg.addColorStop(1,'rgba(230,235,255,0)');
       ctx.fillStyle=mg;ctx.beginPath();ctx.arc(mx,my,150,0,6.29);ctx.fill();
       ctx.fillStyle='#e8ecf5';ctx.beginPath();ctx.arc(mx,my,26,0,6.29);ctx.fill();
       ctx.fillStyle='rgba(180,190,210,0.6)';ctx.beginPath();ctx.arc(mx-8,my-4,6,0,6.29);ctx.arc(mx+7,my+8,4,0,6.29);ctx.fill();
+      ctx.restore();
     }
     lightCv.width=W;lightCv.height=H;
     lctx.clearRect(0,0,W,H);
     lctx.fillStyle='rgba(4,8,20,'+(0.88-L*0.75)+')';
     lctx.fillRect(0,0,W,H);
     lctx.globalCompositeOperation='destination-out';
+    // the light holes are cut in the same zoomed space as the world, so the
+    // firelight lines up with the scaled fire
+    if(Z){lctx.save();lctx.scale(Z.k,Z.k)}
     const f=G.fire;
     const fr=(90+f.fuel*1.6)*1.15*(1+0.18*(f.lv-1));
     let rg=lctx.createRadialGradient(f.x-cx,f.y-cy,10,f.x-cx,f.y-cy,fr);
@@ -415,8 +440,9 @@ function draw(){
     rg=lctx.createRadialGradient(p.x-cx,p.y-cy,6,p.x-cx,p.y-cy,120);
     rg.addColorStop(0,'rgba(0,0,0,0.95)');rg.addColorStop(1,'rgba(0,0,0,0)');
     lctx.fillStyle=rg;lctx.beginPath();lctx.arc(p.x-cx,p.y-cy,120,0,6.29);lctx.fill();
+    if(Z)lctx.restore();
     lctx.globalCompositeOperation='source-over';
-    ctx.drawImage(lightCv,0,0,W,H);
+    unzoom();ctx.drawImage(lightCv,0,0,W,H);ctx.restore();
     if(f.fuel>0){
       const wg=ctx.createRadialGradient(f.x-cx,f.y-cy,10,f.x-cx,f.y-cy,fr);
       wg.addColorStop(0,'rgba(255,150,50,0.20)');wg.addColorStop(1,'rgba(255,150,50,0)');
@@ -434,6 +460,7 @@ function draw(){
   }
   // fog nights: thick drifting banks that hide what moves in them
   if(G.fog&&G.state!=='title'){
+    unzoom();
     for(let i=0;i<4;i++){
       const fx=((performance.now()/45000*(0.7+i*0.2)+i*0.27)%1.3-0.15)*W;
       const fy=H*(0.18+i*0.22)+Math.sin(performance.now()/3000+i)*14;
@@ -441,6 +468,7 @@ function draw(){
       fg.addColorStop(0,'rgba(200,210,225,0.13)');fg.addColorStop(1,'rgba(200,210,225,0)');
       ctx.fillStyle=fg;ctx.beginPath();ctx.ellipse(fx,fy,340,66,0,0,6.29);ctx.fill();
     }
+    ctx.restore();
   }
   // v4: the firelight safe zone — at night a dashed golden ring marks the ground
   // where the pack slows and hesitates. "Wolves fear flame — stay in the firelight."
@@ -458,7 +486,9 @@ function draw(){
     ctx.fillStyle='#ffd98a';ctx.font='bold 13px Georgia';ctx.textAlign='center';
     // the boss HP bar sits over the ring's top point while the Queen lives, so
     // the ring's label hides for that fight — the ring itself still shows
-    if(!G.queen)ctx.fillText('✦ SAFE FROM THE PACK ✦',sx,sy-fr-10);ctx.textAlign='left';
+    if(!G.queen)ctx.fillText('✦ SAFE FROM THE PACK ✦',sx,sy-fr-10);
+    else if(G.zoom)ctx.fillText('Firelight slows wolves',sx,sy+fr+18);
+    ctx.textAlign='left';
   }
   // drifting clouds (soft shadows over the forest)
   for(const c of clouds){
@@ -468,6 +498,7 @@ function draw(){
     ctx.beginPath();ctx.ellipse(sx,sy,c.s,c.s*0.32,0,0,6.29);ctx.fill();
   }
   // fog + vignette
+  unzoom();
   const vg=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.42,W/2,H/2,Math.max(W,H)*0.75);
   vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,0.42)');
   ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
@@ -493,6 +524,7 @@ function draw(){
   }
   // v5: the crafting menu draws last, over the world — it is the shot's subject
   drawCraftMenu();
+  ctx.restore();
   ctx.restore();
   if(G.state==='playing'||G.state==='paused')updateHUD(p);
 }
