@@ -32,6 +32,7 @@
   #clockbox{text-align:center;background:rgba(0,0,0,.45);padding:6px 14px 8px;border-radius:10px;border:1px solid rgba(245,234,210,.35)}
   #clockbox .day{font-size:18px;font-weight:bold;letter-spacing:1px}
   #clockbox .tod{font-size:13px;opacity:.9}
+  #clockbox .wx{font-size:12px;color:#c9d8e8;margin-top:1px}
   #clockbox .obj{font-size:12px;color:#ffd98a;margin-top:2px}
   #dial{width:54px;height:54px}
   #msg{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);color:#ffe9b0;font-size:17px;text-shadow:0 1px 4px #000;z-index:5;pointer-events:none;text-align:center}
@@ -77,20 +78,21 @@
       <div id="journal"><div class="jtitle">📖 JOURNAL</div><div id="objList"></div></div>
     </div>
     <div class="rightcol">
-      <div id="inv"><span>🪵 <b id="woodN">0</b></span><span>🫐 <b id="berryN">0</b></span><span>🪨 <b id="stoneN">0</b></span><span>🧱 <b id="wallN">0</b></span><span>⭐ <b id="scoreN">0</b></span></div>
-      <div id="clockbox"><div class="day" id="dayN">Day 1</div><canvas id="dial" width="54" height="54"></canvas><div class="tod" id="todN">Dawn</div><div class="obj" id="objN">Gather wood &amp; berries</div></div>
+      <div id="inv"><span>🪵 <b id="woodN">0</b></span><span>🫐 <b id="berryN">0</b></span><span>🐟 <b id="fishN">0</b></span><span>🪨 <b id="stoneN">0</b></span><span>🧱 <b id="wallN">0</b></span><span>⭐ <b id="scoreN">0</b></span></div>
+      <div id="clockbox"><div class="day" id="dayN">Day 1</div><canvas id="dial" width="54" height="54"></canvas><div class="tod" id="todN">Dawn</div><div class="wx" id="wxN">☀ Clear skies</div><div class="obj" id="objN">Gather wood &amp; berries</div></div>
       <canvas id="minimap" width="110" height="110"></canvas>
     </div>
   </div>
   <div id="craftbar">
     <div class="slot" id="slotWall"><b>[B]</b> Wall · 3🪵</div>
+    <div class="slot" id="slotTrap"><b>[T]</b> Trap · 2🪵1🪨</div>
     <div class="slot" id="slotFire"><b>[F]</b> Feed fire · 1🪵</div>
-    <div class="slot" id="slotEat"><b>[Q]</b> Eat berry · 1🫐</div>
-    <div class="slot" id="slotGather"><b>[E]</b> Gather / Drink</div>
+    <div class="slot" id="slotEat"><b>[Q]</b> Eat berry / fish · 1🫐🐟</div>
+    <div class="slot" id="slotGather"><b>[E]</b> Gather / Drink / Fish</div>
   </div>
   <div id="eventlog"></div>
   <div id="msg"></div>
-  <div id="hint">WASD / Arrows move &nbsp;·&nbsp; Shift run &nbsp;·&nbsp; Space chop / attack &nbsp;·&nbsp; E gather &nbsp;·&nbsp; Q eat berry &nbsp;·&nbsp; F feed fire &nbsp;·&nbsp; B build wall (3 wood) &nbsp;·&nbsp; P pause</div>
+  <div id="hint">WASD / Arrows move &nbsp;·&nbsp; Shift run &nbsp;·&nbsp; Space chop / attack &nbsp;·&nbsp; E gather · drink · fish &nbsp;·&nbsp; Q eat berry / fish &nbsp;·&nbsp; F feed fire &nbsp;·&nbsp; B wall (3 wood) &nbsp;·&nbsp; T trap (2 wood + 1 stone) &nbsp;·&nbsp; P pause</div>
   <div id="overlay"></div>
   <div id="dmg"></div>
   <div id="touch">
