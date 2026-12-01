@@ -1,4 +1,4 @@
-// Emberwild v4 — a best-survival-game entry (Node 22, standard library only): the game is this
+// Emberwild v5 — a best-survival-game entry (Node 22, standard library only): the game is this
 // directory's game/ folder, plain static browser files (game/index.html plus its js/ modules,
 // no library and no network request), and the program hands it in. It copies game/ and screenshots/
 // from beside this file to /output and writes /output/dossier.json, the summary the judge reads, with
@@ -13,7 +13,15 @@
 // flame), FUEL % and fire warmth in °C, a threat census line (WOLVES ×3 · SPIDERS ×2 · QUEEN NEAR),
 // enemy intent tags (STALKING / HUNTING / LUNGING / CLIMBING / CHEWING), wall durability bars with
 // percent, and a clear win — survive 5 nights, rescue at dawn of Day 6, with a "RESCUED AT DAWN"
-// victory screen carrying a one-line-a-day chronicle and the run's totals. Its 4 screenshots are in
+// victory screen carrying a one-line-a-day chronicle and the run's totals. v5 adds the crafting
+// depth the top entries show: a crafting menu (C, keys 1-8) with 8 named recipes and costs — Stone
+// Axe ATK 6, Flint Spear ATK 8 with +24 reach, Obsidian Blade ATK 22 (the equipped weapon's ATK is
+// the damage Space deals, shown in floating damage numbers), Wooden Wall, Spike Trap, and cooking at
+// the campfire — Roast Fish +40 hunger, Berry Salve +35 HP, Smoked Jerky +30 hunger +10 HP — plus a
+// live HUD run counter (SCORE / KILLS / GATHERED / BUILT), the equipped weapon in the inventory, a
+// DAY x/6 countdown with nights left to rescue, and a Spider Queen boss HP bar ("SPIDER QUEEN
+// 138/228 HP") under a "THE SPIDER QUEEN STIRS" warning banner, staged in a low-HP night shot (HP
+// 28) with floating damage numbers on both sides of the fight. Its 4 screenshots are in
 // screenshots/ (the first by name is the cover: the title screen) and run it.
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
