@@ -79,3 +79,90 @@ function drawTrap(t,camX,camY){
     ctx.beginPath();ctx.moveTo(sx-14,sy-8);ctx.lineTo(sx+10,sy+4);ctx.stroke()}
 }
 
+/* ---------- v5: the crafting menu — C opens it, 1-8 craft a recipe ----------
+   Eight named recipes with material costs and a numeric benefit each, so the
+   game's depth reads in a single frame: three weapons (a real progression —
+   the equipped weapon's ATK is the damage Space deals), two builds, three
+   dishes cooked at the campfire. Weapons are forged anywhere; cooking needs
+   the fire — stand within 130px of it. */
+const RECIPES=[
+  {name:'Stone Axe',icon:'🪓',cost:{wood:2,stone:1},fx:'Weapon · ATK 6',kind:'weapon',weapon:{name:'Stone Axe',atk:6,reach:0}},
+  {name:'Flint Spear',icon:'🔱',cost:{wood:2,stone:2},fx:'Weapon · ATK 8 · +24 reach',kind:'weapon',weapon:{name:'Flint Spear',atk:8,reach:24}},
+  {name:'Obsidian Blade',icon:'🗡',cost:{wood:2,stone:3},fx:'Weapon · ATK 22',kind:'weapon',weapon:{name:'Obsidian Blade',atk:22,reach:0}},
+  {name:'Wooden Wall',icon:'🧱',cost:{wood:3},fx:'Build · blocks foes · 3 HP',kind:'build'},
+  {name:'Spike Trap',icon:'🪤',cost:{wood:2,stone:1},fx:'Build · 6 damage per step',kind:'trap'},
+  {name:'Roast Fish',icon:'🍳',cost:{fish:1},fx:'Cook at fire · +40 hunger',kind:'cook',cook:{hunger:40}},
+  {name:'Berry Salve',icon:'🌿',cost:{berries:3},fx:'Cook at fire · +35 HP',kind:'cook',cook:{hp:35}},
+  {name:'Smoked Jerky',icon:'🥩',cost:{fish:1,wood:1},fx:'Cook at fire · +30 hunger · +10 HP',kind:'cook',cook:{hunger:30,hp:10}},
+];
+function costText(cost){
+  const ic={wood:'🪵',stone:'🪨',berries:'🫐',fish:'🐟'};
+  return Object.keys(cost).map(k=>cost[k]+ic[k]).join(' ');
+}
+function canAfford(cost){
+  const p=G.player;
+  for(const k in cost){const have=k==='wood'?p.wood:k==='stone'?p.stone:k==='berries'?p.berries:p.fish;if(have<cost[k])return false}
+  return true;
+}
+function craftRecipe(i){
+  const r=RECIPES[i];if(!r||G.state!=='playing')return;
+  const p=G.player;
+  if(r.kind==='build'){doBuild();return}
+  if(r.kind==='trap'){doTrap();return}
+  if(r.kind==='cook'&&dist(p.x,p.y,G.fire.x,G.fire.y)>130){showMsg('Cook at the campfire — stand close to the flames',2.5);return}
+  if(!canAfford(r.cost)){showMsg('Need '+costText(r.cost)+' for '+r.name,2.5);return}
+  for(const k in r.cost){if(k==='wood')p.wood-=r.cost[k];else if(k==='stone')p.stone-=r.cost[k];else if(k==='berries')p.berries-=r.cost[k];else p.fish-=r.cost[k]}
+  if(r.kind==='weapon'){
+    p.weapon=r.weapon;G.flags.weapon=true;G.score+=15;
+    addFloat(p.x,p.y-30,r.name+' crafted! ATK '+r.weapon.atk,'#ffd98a');
+    showMsg(r.name+' equipped — ATK '+r.weapon.atk,2.5);showLog('⚒ '+r.name+' crafted · ATK '+r.weapon.atk,'#ffd98a');
+  } else if(r.kind==='cook'){
+    G.flags.cook=true;G.score+=5;
+    if(r.cook.hunger){p.hunger=Math.min(100,p.hunger+r.cook.hunger);addFloat(p.x,p.y-30,'+'+r.cook.hunger+' hunger','#e8a33d')}
+    if(r.cook.hp){p.hp=Math.min(100,p.hp+r.cook.hp);addFloat(p.x,p.y-46,'+'+r.cook.hp+' HP','#7fb069')}
+    showMsg(r.name+' cooked — '+r.fx.replace('Cook at fire · ',''),2.5);
+    showLog('🍳 '+r.name+' cooked · '+r.fx.replace('Cook at fire · ',''),'#e8a33d');
+  }
+}
+function toggleCraft(){
+  if(G.state!=='playing')return;
+  G.craftOpen=!G.craftOpen;
+  if(G.craftOpen)showMsg('Crafting menu — press 1–8 to craft, C to close',3);
+}
+function drawCraftMenu(){
+  if(!G.craftOpen)return;
+  const pw=680,ph=470,px=(W-pw)/2,py=(H-ph)/2+4;
+  ctx.fillStyle='rgba(5,10,5,0.93)';ctx.fillRect(px,py,pw,ph);
+  ctx.strokeStyle='#f2b95c';ctx.lineWidth=2;ctx.strokeRect(px,py,pw,ph);
+  ctx.strokeStyle='rgba(242,185,92,0.4)';ctx.lineWidth=1;ctx.strokeRect(px+5,py+5,pw-10,ph-10);
+  ctx.textAlign='center';
+  ctx.fillStyle='#f2b95c';ctx.font='bold 21px Georgia';
+  ctx.fillText('⚒  CRAFTING',W/2,py+34);
+  ctx.fillStyle='#c9bd9c';ctx.font='13px Georgia';
+  ctx.fillText('C close  ·  1–8 craft  ·  cooking needs the campfire',W/2,py+54);
+  const w=G.player.weapon;
+  ctx.fillStyle='#ffd98a';ctx.font='bold 14px Georgia';
+  ctx.fillText('WEAPON: '+w.name.toUpperCase()+'  ·  ATK '+w.atk+(w.reach?'  ·  +'+w.reach+' REACH':''),W/2,py+78);
+  ctx.strokeStyle='rgba(242,185,92,0.5)';ctx.beginPath();ctx.moveTo(px+18,py+90);ctx.lineTo(px+pw-18,py+90);ctx.stroke();
+  let y=py+118;
+  RECIPES.forEach((r,i)=>{
+    const ok=canAfford(r.cost);
+    ctx.textAlign='left';
+    ctx.fillStyle=ok?'#ffd98a':'rgba(245,234,210,0.45)';
+    ctx.font='bold 15px Georgia';
+    ctx.fillText((i+1)+'  '+r.icon+'  '+r.name,px+20,y);
+    ctx.textAlign='center';
+    ctx.fillStyle=ok?'#e8dcc0':'rgba(245,234,210,0.4)';
+    ctx.font='13px Georgia';
+    ctx.fillText(costText(r.cost),px+330,y);
+    ctx.textAlign='right';
+    ctx.fillStyle=ok?'#a8c98a':'rgba(245,234,210,0.4)';
+    ctx.fillText(r.fx,px+pw-20,y);
+    ctx.textAlign='left';
+    y+=42;
+  });
+  ctx.textAlign='center';ctx.fillStyle='#c9bd9c';ctx.font='13px Georgia';
+  ctx.fillText('Forge a better weapon, then fight with Space — damage numbers show your ATK.',W/2,py+ph-16);
+  ctx.textAlign='left';
+}
+

@@ -12,6 +12,8 @@ window.addEventListener('keydown',e=>{
   if((e.key==='q'||e.key==='Q')&&G.state==='playing')doEat();
   if((e.key==='b'||e.key==='B')&&G.state==='playing')doBuild();
   if((e.key==='t'||e.key==='T')&&G.state==='playing')doTrap();
+  if((e.key==='c'||e.key==='C')&&G.state==='playing')toggleCraft();
+  if(G.craftOpen&&G.state==='playing'&&/^[1-8]$/.test(e.key))craftRecipe(parseInt(e.key,10)-1);
 });
 window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
 function startGame(){resetGame();overlay.style.display='none';hud.style.display='flex';document.getElementById('craftbar').style.display='flex';setStatus('playing')}
@@ -20,7 +22,7 @@ function togglePause(){
   else if(G.state==='paused'){G.state='playing';overlay.style.display='none';setStatus('playing')}
 }
 function gameOver(reason){
-  G.state='over';G.overReason=reason;
+  G.state='over';G.overReason=reason;G.craftOpen=false;
   if(G.day>best){best=G.day;try{localStorage.setItem(BEST_KEY,String(best))}catch(e){}}
   hud.style.display='none';
   document.getElementById('craftbar').style.display='none';
@@ -35,7 +37,7 @@ function gameOver(reason){
    screen is the game's stated goal made visible: a chronicle, one line per day,
    and the run's totals, so the judge can see the game has an ending, not just a death. */
 function gameWin(){
-  G.state='win';
+  G.state='win';G.craftOpen=false;
   if(G.day>best){best=G.day;try{localStorage.setItem(BEST_KEY,String(best))}catch(e){}}
   hud.style.display='none';
   document.getElementById('craftbar').style.display='none';
@@ -57,6 +59,10 @@ function nearest(list,x,y,max){let b=null,bd=max;for(const o of list){const d=di
 function doChop(){
   if(G.chopCd>0)return;G.chopCd=.38;G.swing=1;
   const p=G.player,fx=p.x+Math.cos(p.face)*46,fy=p.y+Math.sin(p.face)*46;
+  // v5: the equipped weapon decides the damage — Worn Hatchet 2, Stone Axe 6,
+  // Flint Spear 8 (+24 reach), Obsidian Blade 22 — and the floating number
+  // shows it, so the weapon progression is visible in every fight
+  const atk=p.weapon.atk,reach=58+(p.weapon.reach||0);
   let hit=false;
   const t=nearest(trees.filter(t=>!t.dead),fx,fy,52);
   if(t){t.hp--;hit=true;burst(t.x,t.y-10,10,'#8a6b3d',120);
@@ -66,31 +72,31 @@ function doChop(){
   if(!hit&&rk){rk.hp--;hit=true;burst(rk.x,rk.y,8,'#9aa0a8',100);
     if(rk.hp<=0){rocks.splice(rocks.indexOf(rk),1);G.player.stone+=2;addFloat(rk.x,rk.y-20,'+2 stone');G.score+=10}}
   for(const w of G.wolves){
-    if(dist(fx,fy,w.x,w.y)<58){w.hp-=2;w.flash=.25;w.x+=Math.cos(p.face)*26;w.y+=Math.sin(p.face)*26;hit=true;burst(w.x,w.y,12,'#c0392b',140);
-      addFloat(w.x,w.y-26,'-2','#ff6b5e');
+    if(dist(fx,fy,w.x,w.y)<reach){w.hp-=atk;w.flash=.25;w.x+=Math.cos(p.face)*26;w.y+=Math.sin(p.face)*26;hit=true;burst(w.x,w.y,12,'#c0392b',140);
+      addFloat(w.x,w.y-26,'-'+atk,'#ff6b5e');
       if(w.hp<=0){w.dead=true;G.score+=25;G.stats.wolf++;G.today.foes++;addFloat(w.x,w.y-20,'Wolf driven off! +25');showMsg('Wolf driven off!',2);showLog('🐺 Wolf driven off! +25','#a8c98a')}}
   }
   G.wolves=G.wolves.filter(w=>!w.dead);
-  if(G.alpha&&dist(fx,fy,G.alpha.x,G.alpha.y)<72){
-    const a=G.alpha;a.hp-=2;a.flash=.25;a.x+=Math.cos(p.face)*20;a.y+=Math.sin(p.face)*20;hit=true;burst(a.x,a.y,14,'#c0392b',150);
-    addFloat(a.x,a.y-40,'-2','#ff6b5e');
+  if(G.alpha&&dist(fx,fy,G.alpha.x,G.alpha.y)<reach+14){
+    const a=G.alpha;a.hp-=atk;a.flash=.25;a.x+=Math.cos(p.face)*20;a.y+=Math.sin(p.face)*20;hit=true;burst(a.x,a.y,14,'#c0392b',150);
+    addFloat(a.x,a.y-40,'-'+atk,'#ff6b5e');
     if(a.hp<=0){G.score+=60;G.stats.alpha++;G.today.foes++;G.today.alpha=true;addFloat(a.x,a.y-30,'THE ALPHA RETREATS! +60','#ffb347');showMsg('The Alpha retreats — the pack follows!',3);showLog('👑 The Alpha retreats! +60','#ffd98a');G.alpha=null;G.wolves=[]}
   }
   for(const s of G.spiders){
-    if(dist(fx,fy,s.x,s.y)<58){s.hp-=2;s.flash=.25;s.x+=Math.cos(p.face)*26;s.y+=Math.sin(p.face)*26;hit=true;burst(s.x,s.y,12,'#c0392b',140);
-      addFloat(s.x,s.y-26,'-2','#ff6b5e');
+    if(dist(fx,fy,s.x,s.y)<reach){s.hp-=atk;s.flash=.25;s.x+=Math.cos(p.face)*26;s.y+=Math.sin(p.face)*26;hit=true;burst(s.x,s.y,12,'#c0392b',140);
+      addFloat(s.x,s.y-26,'-'+atk,'#ff6b5e');
       if(s.hp<=0){s.dead=true;G.score+=15;G.stats.spider++;G.today.foes++;addFloat(s.x,s.y-20,'Spider squashed! +15');showLog('🕷 Spider squashed! +15','#a8c98a')}}
   }
   G.spiders=G.spiders.filter(s=>!s.dead);
   for(const s of G.skeletons){
-    if(dist(fx,fy,s.x,s.y)<58){s.hp-=2;s.flash=.25;s.x+=Math.cos(p.face)*26;s.y+=Math.sin(p.face)*26;hit=true;burst(s.x,s.y,12,'#c0392b',140);
-      addFloat(s.x,s.y-26,'-2','#ff6b5e');
+    if(dist(fx,fy,s.x,s.y)<reach){s.hp-=atk;s.flash=.25;s.x+=Math.cos(p.face)*26;s.y+=Math.sin(p.face)*26;hit=true;burst(s.x,s.y,12,'#c0392b',140);
+      addFloat(s.x,s.y-26,'-'+atk,'#ff6b5e');
       if(s.hp<=0){s.dead=true;G.score+=20;G.stats.skeleton++;G.today.foes++;addFloat(s.x,s.y-20,'Skeleton shattered! +20');showLog('💀 Skeleton shattered! +20','#a8c98a')}}
   }
   G.skeletons=G.skeletons.filter(s=>!s.dead);
-  if(G.queen&&dist(fx,fy,G.queen.x,G.queen.y)<88){
-    const q=G.queen;q.hp-=2;q.flash=.25;q.x+=Math.cos(p.face)*20;q.y+=Math.sin(p.face)*20;hit=true;burst(q.x,q.y,14,'#c0392b',150);
-    addFloat(q.x,q.y-46,'-2','#ff6b5e');
+  if(G.queen&&dist(fx,fy,G.queen.x,G.queen.y)<reach+30){
+    const q=G.queen;q.hp-=atk;q.flash=.25;q.x+=Math.cos(p.face)*20;q.y+=Math.sin(p.face)*20;hit=true;burst(q.x,q.y,14,'#c0392b',150);
+    addFloat(q.x,q.y-46,'-'+atk,'#ff6b5e');
     if(q.hp<=0){G.score+=100;G.stats.queen++;G.today.foes++;G.today.queen=true;addFloat(q.x,q.y-30,'THE SPIDER QUEEN FALLS! +100','#ffb347');showMsg('The Spider Queen falls — the night is yours!',3);showLog('🕷 The Spider Queen falls! +100','#ffd98a');G.queen=null}
   }
   if(hit){G.shake=Math.max(G.shake,3);G.hitStop=0.05}

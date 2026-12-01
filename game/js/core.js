@@ -27,7 +27,7 @@ const G={
   dayLen:120,
   score:0, shake:0, flash:0,
   player:null, fire:null, wolves:[], alpha:null, spiders:[], skeletons:[], queen:null, traps:[], walls:[], raining:false, fog:false, log:[], flags:{}, parts:[], floats:[], drops:[],
-  chopT:0, chopCd:0, swing:0, eatCd:0, fishCd:0,
+  chopT:0, chopCd:0, swing:0, eatCd:0, fishCd:0, craftOpen:false,
   msgT:0, spawnT:0, wolfTimer:0, overReason:'', shotMode:false,
   // v4: the win is surviving 5 nights — rescue comes at dawn of Day 6
   winDay:6,
@@ -37,12 +37,12 @@ const G={
   today:{foes:0,walls:0,traps:0,fish:0,queen:false,alpha:false},
   chronicle:[]
 };
-function newPlayer(){return{x:WORLD.w/2,y:WORLD.h/2+90,vx:0,vy:0,dir:1,face:0,hp:100,hunger:100,thirst:100,warmth:100,stam:100,wood:2,berries:1,stone:0,fish:0,moving:false,sprint:false}}
+function newPlayer(){return{x:WORLD.w/2,y:WORLD.h/2+90,vx:0,vy:0,dir:1,face:0,hp:100,hunger:100,thirst:100,warmth:100,stam:100,wood:2,berries:1,stone:0,fish:0,weapon:{name:'Worn Hatchet',atk:2,reach:0},moving:false,sprint:false}}
 function newFire(){return{x:WORLD.w/2,y:WORLD.h/2,fuel:70,max:100,flame:1,lv:1}}
 function resetGame(){
   genWorld();
   G.day=1;G.time=0.06;G.score=0;G.wolves=[];G.alpha=null;G.spiders=[];G.skeletons=[];G.queen=null;G.traps=[];G.walls=[];G.raining=false;G.fog=false;G.log=[];G.flags={};G.parts=[];G.floats=[];G.drops=[];
-  G.player=newPlayer();G.fire=newFire();G.state='playing';G.overReason='';
+  G.player=newPlayer();G.fire=newFire();G.state='playing';G.overReason='';G.craftOpen=false;
   G.msgT=0;G.wolfTimer=8;G.chopT=0;G.swing=0;G.fishCd=0;
   G.stats={wood:0,walls:0,traps:0,fish:0,wolf:0,spider:0,skeleton:0,queen:0,alpha:0};
   G.today={foes:0,walls:0,traps:0,fish:0,queen:false,alpha:false};

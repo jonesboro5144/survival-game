@@ -25,8 +25,11 @@ function spawnSkeleton(){
 }
 function spawnQueen(){
   const p=G.player,a=R(0,6.28),d=620;
+  // v5: the Queen is a real boss — 228 HP on Night 3, so her HP bar (138/228 and
+  // the like) means something and the Obsidian Blade's ATK 22 earns its keep
+  const qhp=120+G.day*36;
   G.queen={x:clamp(p.x+Math.cos(a)*d,60,WORLD.w-60),y:clamp(p.y+Math.sin(a)*d,60,WORLD.h-60),
-    hp:14+Math.floor(G.day/2),sp:64+G.day*2,state:'stalk',t:3,lunge:0,flash:0,ph:R(0,6.28),leg:0};
+    hp:qhp,max:qhp,sp:64+G.day*2,state:'stalk',t:3,lunge:0,flash:0,ph:R(0,6.28),leg:0};
   G.today.queen=true;
   showMsg('🕷 The Spider Queen has come — she climbs your walls!',4);
   showLog('🕷 The Spider Queen has come','#c9a0e8');

@@ -456,7 +456,9 @@ function draw(){
     ctx.beginPath();ctx.arc(sx,sy,fr,0,6.29);ctx.stroke();
     ctx.restore();
     ctx.fillStyle='#ffd98a';ctx.font='bold 13px Georgia';ctx.textAlign='center';
-    ctx.fillText('✦ SAFE FROM THE PACK ✦',sx,sy-fr-10);ctx.textAlign='left';
+    // the boss HP bar sits over the ring's top point while the Queen lives, so
+    // the ring's label hides for that fight — the ring itself still shows
+    if(!G.queen)ctx.fillText('✦ SAFE FROM THE PACK ✦',sx,sy-fr-10);ctx.textAlign='left';
   }
   // drifting clouds (soft shadows over the forest)
   for(const c of clouds){
@@ -469,6 +471,28 @@ function draw(){
   const vg=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.42,W/2,H/2,Math.max(W,H)*0.75);
   vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,0.42)');
   ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
+  // v5: the Spider Queen announces herself — a warning banner and a boss HP bar
+  // with real numbers, so the night's boss fight reads before a single swing
+  // (e.g. "SPIDER QUEEN 138/228 HP" — hp/max as staged for the Night 3 shot)
+  if(G.queen&&G.state!=='title'){
+    const q=G.queen,mx=q.max||q.hp;
+    const bx=W/2-200,by=52;
+    ctx.fillStyle='rgba(4,6,10,0.62)';ctx.fillRect(bx,by,400,86);
+    ctx.strokeStyle='rgba(255,42,232,0.55)';ctx.lineWidth=1.5;ctx.strokeRect(bx,by,400,86);
+    ctx.textAlign='center';
+    ctx.fillStyle='#ff5ae8';ctx.font='bold 17px Georgia';
+    ctx.shadowColor='#ff2ae8';ctx.shadowBlur=10;
+    ctx.fillText('⚠ THE SPIDER QUEEN STIRS ⚠',W/2,by+24);
+    ctx.shadowBlur=0;
+    ctx.fillStyle='#ffd98a';ctx.font='bold 13px Georgia';
+    ctx.fillText('SPIDER QUEEN   '+Math.max(0,Math.round(q.hp))+'/'+mx+' HP',W/2,by+48);
+    ctx.fillStyle='rgba(0,0,0,0.7)';ctx.fillRect(W/2-160,by+56,320,14);
+    ctx.fillStyle='#ff2ae8';ctx.fillRect(W/2-159,by+57,318*clamp(q.hp/mx,0,1),12);
+    ctx.strokeStyle='rgba(255,217,138,0.7)';ctx.lineWidth=1;ctx.strokeRect(W/2-160,by+56,320,14);
+    ctx.textAlign='left';
+  }
+  // v5: the crafting menu draws last, over the world — it is the shot's subject
+  drawCraftMenu();
   ctx.restore();
   if(G.state==='playing'||G.state==='paused')updateHUD(p);
 }

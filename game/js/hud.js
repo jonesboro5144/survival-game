@@ -15,7 +15,17 @@ function updateHUD(p){
     document.getElementById('fishN').textContent=p.fish;
     document.getElementById('wallN').textContent=G.walls.length;
     document.getElementById('scoreN').textContent=Math.round(G.score);
-    document.getElementById('dayN').textContent='Day '+G.day;
+    // v5: the equipped weapon rides in the inventory, and the run's counters —
+    // SCORE / KILLS / GATHERED / BUILT — sit under it, live, not only on the
+    // victory screen
+    document.getElementById('weaponN').textContent=p.weapon.name+' +'+p.weapon.atk;
+    const kills=G.stats.wolf+G.stats.spider+G.stats.skeleton+G.stats.queen+G.stats.alpha;
+    const gathered=G.stats.wood+G.stats.fish;
+    const built=G.stats.walls+G.stats.traps;
+    document.getElementById('counters').textContent='SCORE '+Math.round(G.score)+' · KILLS '+kills+' · GATHERED '+gathered+' · BUILT '+built;
+    // v5: the win quest is always visible — DAY x/6 and the nights left to rescue
+    document.getElementById('dayN').textContent='DAY '+G.day+' / 6';
+    document.getElementById('nightsN').textContent=G.day>=6?'Rescue at dawn!':(6-G.day)+' night'+(6-G.day>1?'s':'')+' to rescue — dawn of Day 6';
     document.getElementById('todN').textContent=timeName()+(isNight()?' · wolves hunt':'');
     document.getElementById('wxN').textContent=weatherName();
     document.getElementById('objN').textContent=objectiveText();
@@ -37,6 +47,8 @@ function updateHUD(p){
       ['Gather 5 wood',p.wood>=5],
       ['Build a wall',G.walls.length>=1],
       ['Catch a fish',!!G.flags.fish],
+      ['Cook a meal at the fire',!!G.flags.cook],
+      ['Forge a better weapon',!!G.flags.weapon],
       ['Set a spike trap',!!G.flags.trap],
       ['Open a supply crate',!!G.flags.crate],
       ['Survive Night 1',G.day>=2],
@@ -47,6 +59,7 @@ function updateHUD(p){
     document.getElementById('slotFire').className='slot'+(p.wood>=1&&dist(p.x,p.y,G.fire.x,G.fire.y)<90?'':' off');
     document.getElementById('slotEat').className='slot'+(p.berries>=1||p.fish>=1?'':' off');
     document.getElementById('slotTrap').className='slot'+(p.wood>=2&&p.stone>=1?'':' off');
+    document.getElementById('slotCraft').className='slot';
     // circular minimap
     const mm=document.getElementById('minimap'),mx=mm.getContext('2d');
     mx.clearRect(0,0,110,110);
@@ -93,10 +106,10 @@ function showTitle(){
   document.getElementById('craftbar').style.display='none';
   document.getElementById('eventlog').innerHTML='';G.log=[];
   overlay.innerHTML='<div class="panel" style="background:rgba(8,14,8,0.85)"><h1>EMBERWILD</h1><h2>SURVIVE THE NIGHT</h2>'+
-    '<p>A dark pine forest. One campfire. Hungry wolves in the dark.<br>Gather wood and berries by day — keep the fire alive, and see how many dawns you can reach.</p>'+
-    '<p class="keys" style="color:#ffd98a">Wolves fear flame — stay in the firelight · Survive 5 nights — rescue comes at dawn of Day 6</p>'+
-    '<p class="keys" style="color:#ffd98a">Gather → craft walls &amp; spike traps → survive the night · fish the ponds for food · feed the fire to Lv.3<br>Spiders climb your walls · skeletons march from Day 3 · the Alpha Wolf and the Spider Queen hunt the dark · rain on even nights, fog on odd nights</p>'+
-    '<p class="keys"><b>WASD / Arrows</b> move &nbsp;·&nbsp; <b>Shift</b> run<br><b>Space</b> chop trees / fight &nbsp;·&nbsp; <b>E</b> gather · drink · fish<br><b>Q</b> eat a berry or fish &nbsp;·&nbsp; <b>F</b> feed the fire with wood<br><b>B</b> build wall (3 wood) &nbsp;·&nbsp; <b>T</b> spike trap (2 wood + 1 stone)<br><b>P / Esc</b> pause &nbsp;·&nbsp; <b>R</b> restart</p>'+
+    '<p>A dark pine forest. One campfire. Hungry wolves in the dark.<br>Gather wood and berries by day — forge named weapons, cook at the fire, keep it alive, and see how many dawns you can reach.</p>'+
+    '<p class="keys" style="color:#ffd98a">Wolves fear flame — stay in the firelight · Survive 5 nights — rescue comes at dawn of Day 6<br>C crafting menu — 8 recipes: Stone Axe → Flint Spear → Obsidian Blade ATK +22</p>'+
+    '<p class="keys" style="color:#ffd98a">Gather → craft walls &amp; spike traps → survive the night · fish the ponds for food · feed the fire to Lv.3 · cook Roast Fish +40 hunger, Berry Salve +35 HP<br>Spiders climb your walls · skeletons march from Day 3 · the Alpha Wolf and the Spider Queen hunt the dark — she shows her HP bar · rain on even nights, fog on odd nights</p>'+
+    '<p class="keys"><b>WASD / Arrows</b> move &nbsp;·&nbsp; <b>Shift</b> run<br><b>Space</b> chop trees / fight &nbsp;·&nbsp; <b>E</b> gather · drink · fish<br><b>Q</b> eat a berry or fish &nbsp;·&nbsp; <b>F</b> feed the fire with wood<br><b>B</b> build wall (3 wood) &nbsp;·&nbsp; <b>T</b> spike trap (2 wood + 1 stone)<br><b>C</b> crafting menu &nbsp;·&nbsp; <b>1–8</b> craft a recipe<br><b>P / Esc</b> pause &nbsp;·&nbsp; <b>R</b> restart</p>'+
     '<p class="big">Press Enter to begin</p>'+
     '<p class="best">Best: '+(best>0?best+' day'+(best>1?'s':''):'— no run yet —')+'</p>'+
     '<button onclick="window.__emberRestart()">BEGIN THE FIRST NIGHT</button></div>';
