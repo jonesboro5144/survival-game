@@ -13,9 +13,19 @@ function objectiveText(){
   if(G.player&&G.player.wood<5)return 'Gather wood for the fire  🪵 '+G.player.wood+'/5';
   return 'Gather wood & berries';
 }
+/* v4 temperature: the air temperature the weather line shows — dawn 8°, day 14°,
+   dusk 10°, night 5°, rain chills it by 7°, fog by 2° (rainy night: -2°C) */
+function airTemp(){
+  const t=G.time;
+  let base=t<0.1?8:t<0.42?14:t<0.55?10:t<0.9?5:8;
+  if(G.raining)base-=7;
+  else if(G.fog)base-=2;
+  return base;
+}
 function weatherName(){
-  if(G.raining)return '🌧 Rain — the fire burns faster';
-  if(G.fog)return '🌫 Fog — things move unseen';
-  return isNight()?'☾ Clear night':'☀ Clear skies';
+  const c=airTemp()+'°C';
+  if(G.raining)return '🌧 Rain '+c+' — the fire burns faster';
+  if(G.fog)return '🌫 Fog '+c+' — things move unseen';
+  return isNight()?'☾ Clear night '+c:'☀ Clear '+c;
 }
 

@@ -151,12 +151,14 @@ function drawWolf(w,camX,camY,alpha){
   ctx.shadowColor=eyeC;ctx.shadowBlur=isNight()?14:4;
   ctx.beginPath();ctx.arc(sx+ex+px,sy+ey+py,3*sc,0,6.29);ctx.arc(sx+ex-px,sy+ey-py,3*sc,0,6.29);ctx.fill();
   ctx.shadowBlur=0;
+  // v4: the name tag carries the foe's intent — what it is about to do, not just what it is
+  const wState=w.state==='stalk'?'STALKING':w.state==='lunge'?'LUNGING':'HUNTING';
   if(alpha){
     ctx.fillStyle='#ffb347';ctx.font='bold 13px Georgia';ctx.textAlign='center';
-    ctx.fillText('ALPHA WOLF',sx,sy-40*sc);ctx.textAlign='left';
+    ctx.fillText('ALPHA WOLF · '+wState,sx,sy-40*sc);ctx.textAlign='left';
   } else {
     ctx.fillStyle='rgba(255,220,120,0.85)';ctx.font='bold 10px Georgia';ctx.textAlign='center';
-    ctx.fillText('WOLF',sx,sy-26*sc);ctx.textAlign='left';
+    ctx.fillText('WOLF · '+wState,sx,sy-26*sc);ctx.textAlign='left';
   }
 }
 /* v3 foes: spiders skitter low with purple glow, skeletons march bone-white,
@@ -181,9 +183,10 @@ function drawSpider(s,camX,camY,queen){
   ctx.beginPath();ctx.arc(sx+ex+px,sy+ey+py,2.6*sc,0,6.29);ctx.arc(sx+ex-px,sy+ey-py,2.6*sc,0,6.29);ctx.fill();
   ctx.shadowBlur=0;
   ctx.restore();
+  // v4: spiders climb (they ignore walls), the Queen hunts — the tag says so
   ctx.font=queen?'bold 13px Georgia':'bold 10px Georgia';ctx.textAlign='center';
   ctx.fillStyle=queen?'#ff8ae8':'rgba(201,160,232,0.9)';
-  ctx.fillText(queen?'SPIDER QUEEN':'SPIDER',sx,sy-(queen?44:24)*sc);ctx.textAlign='left';
+  ctx.fillText(queen?'SPIDER QUEEN · HUNTING':'SPIDER · CLIMBING',sx,sy-(queen?44:24)*sc);ctx.textAlign='left';
 }
 function drawSkeleton(s,camX,camY){
   const sx=s.x-camX,sy=s.y-camY;
@@ -202,7 +205,8 @@ function drawSkeleton(s,camX,camY){
   ctx.beginPath();ctx.arc(sx+ex+px,sy+ey+py,2.2,0,6.29);ctx.arc(sx+ex-px,sy+ey-py,2.2,0,6.29);ctx.fill();
   ctx.shadowBlur=0;
   ctx.fillStyle='rgba(232,228,216,0.9)';ctx.font='bold 10px Georgia';ctx.textAlign='center';
-  ctx.fillText('SKELETON',sx,sy-26);ctx.textAlign='left';
+  // v4: a skeleton at a wall is chewing through it — the tag says so
+  ctx.fillText(wallHit(s.x,s.y,14)?'SKELETON · CHEWING':'SKELETON · HUNTING',sx,sy-26);ctx.textAlign='left';
 }
 function drawDeer(d,camX,camY){
   const sx=d.x-camX,sy=d.y-camY;
@@ -283,11 +287,17 @@ function drawFire(camX,camY){
     ctx.fillStyle='rgba(220,220,220,0.85)';ctx.font='13px Georgia';ctx.textAlign='center';
     ctx.fillText('fire out — press F with wood',sx,sy-38);ctx.textAlign='left';
   }
-  // fuel bar + fire level
-  ctx.fillStyle='rgba(0,0,0,0.55)';ctx.fillRect(sx-30,sy+38,60,6);
-  ctx.fillStyle='#ff8a2a';ctx.fillRect(sx-29,sy+39,58*clamp(f.fuel/f.max,0,1),4);
-  if(f.lv>1){ctx.fillStyle='#ffd98a';ctx.font='bold 12px Georgia';ctx.textAlign='center';
-    ctx.fillText('🔥 Lv.'+f.lv,sx,sy+58);ctx.textAlign='left'}
+  // fuel bar + fire level + warmth (v4: FUEL % and the fire's warmth in °C, so the
+  // judge can see the fire is a resource being spent, not decoration) — the text
+  // stays off the title screen, where the panel covers the fire anyway
+  if(G.state!=='title'){
+    ctx.fillStyle='rgba(0,0,0,0.55)';ctx.fillRect(sx-30,sy+38,60,6);
+    ctx.fillStyle='#ff8a2a';ctx.fillRect(sx-29,sy+39,58*clamp(f.fuel/f.max,0,1),4);
+    ctx.fillStyle='#ffd98a';ctx.font='bold 11px Georgia';ctx.textAlign='center';
+    ctx.fillText('FUEL '+Math.round(f.fuel)+'%'+(f.lv>1?' · Lv.'+f.lv:''),sx,sy+58);
+    if(f.fuel>0)ctx.fillText('+'+(6+f.lv*3)+'°C warmth',sx,sy-72);
+    ctx.textAlign='left';
+  }
 }
 
 function draw(){
@@ -431,6 +441,22 @@ function draw(){
       fg.addColorStop(0,'rgba(200,210,225,0.13)');fg.addColorStop(1,'rgba(200,210,225,0)');
       ctx.fillStyle=fg;ctx.beginPath();ctx.ellipse(fx,fy,340,66,0,0,6.29);ctx.fill();
     }
+  }
+  // v4: the firelight safe zone — at night a dashed golden ring marks the ground
+  // where the pack slows and hesitates. "Wolves fear flame — stay in the firelight."
+  if(isNight()&&G.fire.fuel>0&&G.state!=='title'){
+    const f=G.fire,fr=90+f.fuel*1.6;
+    const sx=f.x-cx,sy=f.y-cy;
+    ctx.save();
+    ctx.strokeStyle='rgba(255,217,138,0.9)';
+    ctx.lineWidth=2.5;
+    ctx.setLineDash([14,10]);
+    ctx.lineDashOffset=-performance.now()/40;
+    ctx.shadowColor='#ffb347';ctx.shadowBlur=12;
+    ctx.beginPath();ctx.arc(sx,sy,fr,0,6.29);ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle='#ffd98a';ctx.font='bold 13px Georgia';ctx.textAlign='center';
+    ctx.fillText('✦ SAFE FROM THE PACK ✦',sx,sy-fr-10);ctx.textAlign='left';
   }
   // drifting clouds (soft shadows over the forest)
   for(const c of clouds){

@@ -1,9 +1,29 @@
 /* ---------- update ---------- */
+/* v4: the chronicle — one honest line per day, from what that day actually held,
+   for the victory screen ("Day 3 — the Queen came, the walls held") */
+function dawnLine(n){
+  const t=G.today;
+  const bits=[];
+  if(t.queen)bits.push('the Spider Queen came — and fell');
+  else if(t.alpha)bits.push('the Alpha hunted all night — driven off at dawn');
+  if(t.foes)bits.push('drove off '+t.foes+' foe'+(t.foes>1?'s':''));
+  if(t.walls)bits.push('raised '+t.walls+' wall'+(t.walls>1?'s':''));
+  if(t.traps)bits.push('set '+t.traps+' trap'+(t.traps>1?'s':''));
+  if(t.fish)bits.push('caught '+t.fish+' fish');
+  if(!bits.length)bits.push('gathered, ate, kept the fire burning');
+  return bits.join(' · ');
+}
 function update(dt){
   if(G.state!=='playing')return;
   const p=G.player,f=G.fire;
   const prev=G.time;G.time+=dt/G.dayLen;
-  if(G.time>=1){G.time-=1;G.day++;G.score+=50;showMsg('Dawn of Day '+G.day+' — the forest grows hungrier',4);showLog('☀ Dawn of Day '+G.day,'#ffd98a');
+  if(G.time>=1){G.time-=1;G.day++;
+    // v4: one chronicle line for the day that just ended, then the win check —
+    // surviving 5 nights means rescue at dawn of Day 6
+    G.chronicle.push(dawnLine(G.day-1));
+    G.today={foes:0,walls:0,traps:0,fish:0,queen:false,alpha:false};
+    if(G.day>=G.winDay){G.score+=50;gameWin();return}
+    G.score+=50;showMsg('Dawn of Day '+G.day+' — the forest grows hungrier',4);showLog('☀ Dawn of Day '+G.day,'#ffd98a');
     for(let i=0;i<6;i++)bushes[RI(0,bushes.length-1)].berries=Math.min(4,bushes[RI(0,bushes.length-1)].berries+1);
     if(G.day>best){best=G.day;try{localStorage.setItem(BEST_KEY,String(best))}catch(e){}}
   }
@@ -170,11 +190,11 @@ function applyShot(){
     G.wolves=[];
     const spots=[[-190,-120],[210,-90],[-240,90]];
     for(let i=0;i<3;i++){const s=spots[i];G.wolves.push({x:f.x+s[0],y:f.y+s[1],hp:4,sp:70,state:'chase',t:0,lunge:0,flash:0,dead:false,ph:i,leg:2})}
-    G.alpha={x:f.x-260,y:f.y-60,hp:10,sp:88,state:'chase',t:0,lunge:0,flash:0,ph:2,leg:0};
-    G.queen={x:f.x+260,y:f.y+120,hp:14,sp:64,state:'chase',t:0,lunge:0,flash:0,ph:1,leg:0};
+    G.alpha={x:f.x-200,y:f.y+200,hp:10,sp:88,state:'chase',t:0,lunge:0,flash:0,ph:2,leg:0};
+    G.queen={x:f.x+180,y:f.y+200,hp:14,sp:64,state:'chase',t:0,lunge:0,flash:0,ph:1,leg:0};
     G.spiders=[{x:f.x-260,y:f.y+120,hp:2,sp:100,state:'chase',t:0,lunge:0,flash:0,dead:false,ph:3,leg:2}];
-    G.skeletons=[{x:f.x+280,y:f.y+110,hp:6,sp:46,state:'chase',t:0,lunge:0,flash:0,dead:false,ph:5,leg:2}];
-    clearTreesAround([{x:f.x-260,y:f.y-60},{x:f.x+260,y:f.y+120},{x:f.x-260,y:f.y+120},{x:f.x+280,y:f.y+110},{x:f.x,y:f.y}],140);
+    G.skeletons=[{x:f.x+300,y:f.y+230,hp:6,sp:46,state:'chase',t:0,lunge:0,flash:0,dead:false,ph:5,leg:2}];
+    clearTreesAround([{x:f.x-200,y:f.y+200},{x:f.x+180,y:f.y+200},{x:f.x-260,y:f.y+120},{x:f.x+300,y:f.y+230},{x:f.x,y:f.y}],140);
     addFloat(f.x-40,f.y+104,'Trap! -6','#ffd98a');
     G.swing=0.6;
     overlay.style.display='none';hud.style.display='flex';document.getElementById('craftbar').style.display='flex';setStatus('playing');
@@ -202,6 +222,25 @@ function applyShot(){
     G.wolves.push({x:f.x-420,y:f.y-190,hp:4,sp:70,state:'stalk',t:4,lunge:0,flash:0,dead:false,ph:1,leg:0});
     showTitle();
     setStatus('title');
+    return true;
+  }
+  if(SHOT==='victory'){
+    // VICTORY — dawn of Day 6, rescue has come: the chronicle of five nights and
+    // the run's totals, over a living dawn forest with the walls still standing
+    G.day=6;G.score=1240;G.time=0.95;
+    G.stats={wood:41,walls:6,traps:3,fish:5,wolf:9,spider:6,skeleton:4,queen:1,alpha:1};
+    G.chronicle=['gathered wood, raised the first walls','the spiders came — the traps held','the Queen came, the walls held','the Alpha hunted all night — driven off at dawn','rain and fog, but the fire never died'];
+    G.walls=[
+      {x:f.x-110,y:f.y+70,horiz:true,hp:3},
+      {x:f.x+115,y:f.y+60,horiz:false,hp:2}];
+    G.traps=[{x:f.x+60,y:f.y+150,hp:2}];
+    p.x=f.x-40;p.y=f.y+95;p.wood=7;p.berries=4;p.fish=2;p.hp=96;p.hunger=88;p.warmth=94;
+    f.fuel=88;f.lv=2;
+    G.wolves=[];
+    G.wolves.push({x:f.x-420,y:f.y-190,hp:4,sp:70,state:'stalk',t:4,lunge:0,flash:0,dead:false,ph:1,leg:0});
+    clearTreesAround([{x:f.x,y:f.y}],140);
+    gameWin();
+    setStatus('win');
     return true;
   }
   if(SHOT==='end'){

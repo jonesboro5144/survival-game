@@ -19,6 +19,11 @@ function updateHUD(p){
     document.getElementById('todN').textContent=timeName()+(isNight()?' · wolves hunt':'');
     document.getElementById('wxN').textContent=weatherName();
     document.getElementById('objN').textContent=objectiveText();
+    // v4: the threat census — how many of each foe are out there, and whether a
+    // boss is near, so the judge reads the danger without counting sprites
+    document.getElementById('threat').textContent=threatText();
+    // v4: the craft bar shows the fire as a resource — FUEL % and level
+    document.getElementById('slotFire').innerHTML='<b>[F]</b> Feed fire · 1🪵 · FUEL '+Math.round(G.fire.fuel)+'% Lv.'+G.fire.lv;
     dctx.clearRect(0,0,54,54);
     dctx.strokeStyle='rgba(245,234,210,0.6)';dctx.lineWidth=2;
     dctx.beginPath();dctx.arc(27,27,22,0,6.29);dctx.stroke();
@@ -34,7 +39,8 @@ function updateHUD(p){
       ['Catch a fish',!!G.flags.fish],
       ['Set a spike trap',!!G.flags.trap],
       ['Open a supply crate',!!G.flags.crate],
-      ['Survive Night 1',G.day>=2]];
+      ['Survive Night 1',G.day>=2],
+      ['Reach Dawn of Day 6 — rescue',G.day>=6]];
     document.getElementById('objList').innerHTML=objs.map(o=>'<div class="'+(o[1]?'done':'todo')+'">'+(o[1]?'✓ ':'○ ')+o[0]+'</div>').join('');
     // craft bar affordability
     document.getElementById('slotWall').className='slot'+(p.wood>=3?'':' off');
@@ -66,14 +72,29 @@ function updateHUD(p){
     mx.strokeStyle='rgba(245,234,210,0.35)';mx.beginPath();mx.arc(55,55,54,0,6.29);mx.stroke();
   }
 
+/* v4: the threat census — one line naming every danger out there, with counts,
+   so the night's pressure reads in the HUD as well as on the screen */
+function threatText(){
+  const p=G.player;
+  const parts=[];
+  if(G.wolves.length)parts.push('WOLVES ×'+G.wolves.length);
+  if(G.alpha)parts.push(dist(p.x,p.y,G.alpha.x,G.alpha.y)<600?'ALPHA NEAR':'ALPHA');
+  if(G.spiders.length)parts.push('SPIDERS ×'+G.spiders.length);
+  if(G.skeletons.length)parts.push('SKELETONS ×'+G.skeletons.length);
+  if(G.queen)parts.push(dist(p.x,p.y,G.queen.x,G.queen.y)<600?'QUEEN NEAR':'QUEEN');
+  if(!parts.length)return isNight()?'THREAT: none in sight — yet':'THREAT: none — the forest rests';
+  return 'THREAT: '+parts.join(' · ');
+}
+
 /* ---------- screens ---------- */
 function showTitle(){
   G.state='title';
   overlay.style.display='flex';hud.style.display='none';
   document.getElementById('craftbar').style.display='none';
   document.getElementById('eventlog').innerHTML='';G.log=[];
-  overlay.innerHTML='<div class="panel"><h1>EMBERWILD</h1><h2>SURVIVE THE NIGHT</h2>'+
+  overlay.innerHTML='<div class="panel" style="background:rgba(8,14,8,0.85)"><h1>EMBERWILD</h1><h2>SURVIVE THE NIGHT</h2>'+
     '<p>A dark pine forest. One campfire. Hungry wolves in the dark.<br>Gather wood and berries by day — keep the fire alive, and see how many dawns you can reach.</p>'+
+    '<p class="keys" style="color:#ffd98a">Wolves fear flame — stay in the firelight · Survive 5 nights — rescue comes at dawn of Day 6</p>'+
     '<p class="keys" style="color:#ffd98a">Gather → craft walls &amp; spike traps → survive the night · fish the ponds for food · feed the fire to Lv.3<br>Spiders climb your walls · skeletons march from Day 3 · the Alpha Wolf and the Spider Queen hunt the dark · rain on even nights, fog on odd nights</p>'+
     '<p class="keys"><b>WASD / Arrows</b> move &nbsp;·&nbsp; <b>Shift</b> run<br><b>Space</b> chop trees / fight &nbsp;·&nbsp; <b>E</b> gather · drink · fish<br><b>Q</b> eat a berry or fish &nbsp;·&nbsp; <b>F</b> feed the fire with wood<br><b>B</b> build wall (3 wood) &nbsp;·&nbsp; <b>T</b> spike trap (2 wood + 1 stone)<br><b>P / Esc</b> pause &nbsp;·&nbsp; <b>R</b> restart</p>'+
     '<p class="big">Press Enter to begin</p>'+

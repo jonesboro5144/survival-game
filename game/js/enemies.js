@@ -7,7 +7,8 @@ function spawnWolf(){
 function spawnAlpha(){
   const p=G.player,a=R(0,6.28),d=640;
   G.alpha={x:clamp(p.x+Math.cos(a)*d,60,WORLD.w-60),y:clamp(p.y+Math.sin(a)*d,60,WORLD.h-60),
-    hp:8+Math.floor(G.day/2),sp:86+G.day*3,state:'stalk',t:3,lunge:0,flash:0,ph:R(0,6.28),leg:0};
+    hp:8+Math.floor(G.day/2),sp:86+G.day*3,state:'stalk',t:3,lunge:0,flash:0,ph:R(0,6.28),leg:0,alpha:true};
+  G.today.alpha=true;
   showMsg('⚠ The Alpha Wolf has come — drive it off or run!',4);
   showLog('👑 The Alpha Wolf has come','#ff8a6a');
 }
@@ -26,6 +27,7 @@ function spawnQueen(){
   const p=G.player,a=R(0,6.28),d=620;
   G.queen={x:clamp(p.x+Math.cos(a)*d,60,WORLD.w-60),y:clamp(p.y+Math.sin(a)*d,60,WORLD.h-60),
     hp:14+Math.floor(G.day/2),sp:64+G.day*2,state:'stalk',t:3,lunge:0,flash:0,ph:R(0,6.28),leg:0};
+  G.today.queen=true;
   showMsg('🕷 The Spider Queen has come — she climbs your walls!',4);
   showLog('🕷 The Spider Queen has come','#c9a0e8');
 }
@@ -80,13 +82,13 @@ function foeHit(e,dt,o){
 function updateFoes(dt){
   updateWolves(dt);
   for(const s of G.spiders){if(s.flash>0)s.flash-=dt;foeHit(s,dt,{dmg:8+Math.floor(G.day/2),lunge:340,climb:true,hitMsg:'A spider bit you!'})}
-  for(const s of G.spiders.filter(s=>s.dead)){G.score+=15;addFloat(s.x,s.y-20,'Spider squashed! +15');showLog('🕷 Spider squashed! +15','#a8c98a')}
+  for(const s of G.spiders.filter(s=>s.dead)){G.score+=15;G.stats.spider++;G.today.foes++;addFloat(s.x,s.y-20,'Spider squashed! +15');showLog('🕷 Spider squashed! +15','#a8c98a')}
   G.spiders=G.spiders.filter(s=>!s.dead);
   for(const s of G.skeletons){if(s.flash>0)s.flash-=dt;foeHit(s,dt,{dmg:10+Math.floor(G.day/2),lunge:200,chew:1.6,hitMsg:'A skeleton clubbed you!'})}
-  for(const s of G.skeletons.filter(s=>s.dead)){G.score+=20;addFloat(s.x,s.y-20,'Skeleton shattered! +20');showLog('💀 Skeleton shattered! +20','#a8c98a')}
+  for(const s of G.skeletons.filter(s=>s.dead)){G.score+=20;G.stats.skeleton++;G.today.foes++;addFloat(s.x,s.y-20,'Skeleton shattered! +20');showLog('💀 Skeleton shattered! +20','#a8c98a')}
   G.skeletons=G.skeletons.filter(s=>!s.dead);
   if(G.queen){if(G.queen.flash>0)G.queen.flash-=dt;foeHit(G.queen,dt,{dmg:16+Math.floor(G.day/2),lunge:240,chew:1.4,hitMsg:'The Queen mauled you!'});
-    if(G.queen.hp<=0){G.score+=100;addFloat(G.queen.x,G.queen.y-30,'THE SPIDER QUEEN FALLS! +100','#ffb347');showMsg('The Spider Queen falls — the night is yours!',3);showLog('🕷 The Spider Queen falls! +100','#ffd98a');G.queen=null}}
+    if(G.queen.hp<=0){G.score+=100;G.stats.queen++;G.today.foes++;G.today.queen=true;addFloat(G.queen.x,G.queen.y-30,'THE SPIDER QUEEN FALLS! +100','#ffb347');showMsg('The Spider Queen falls — the night is yours!',3);showLog('🕷 The Spider Queen falls! +100','#ffd98a');G.queen=null}}
 }
 function wolfHit(w,dt){
   const p=G.player,f=G.fire;
@@ -132,7 +134,9 @@ function wolfHit(w,dt){
   const tr=trapHit(w.x,w.y,14);
   if(tr){tr.hp--;w.hp-=6;w.flash=.2;burst(w.x,w.y,10,'#c8ccd2',130);addFloat(w.x,w.y-24,'Trap! -6','#ffd98a');
     if(tr.hp<=0){G.traps.splice(G.traps.indexOf(tr),1);addFloat(tr.x,tr.y-18,'Trap spent','#c9bd9c')}
-    if(w.hp<=0){w.dead=true;G.score+=25;addFloat(w.x,w.y-20,'Wolf trapped! +25');showLog('🪤 Wolf trapped! +25','#a8c98a')}}
+    if(w.hp<=0){
+      if(w.alpha){G.score+=60;G.stats.alpha++;G.today.foes++;G.today.alpha=true;addFloat(w.x,w.y-30,'THE ALPHA RETREATS! +60','#ffb347');showMsg('The Alpha retreats — the pack follows!',3);showLog('👑 The Alpha retreats! +60','#ffd98a');G.alpha=null;G.wolves=[]}
+      else{w.dead=true;G.score+=25;G.stats.wolf++;G.today.foes++;addFloat(w.x,w.y-20,'Wolf trapped! +25');showLog('🪤 Wolf trapped! +25','#a8c98a')}}}
   w.x=clamp(w.x,30,WORLD.w-30);w.y=clamp(w.y,30,WORLD.h-30);
 }
 function updateWolves(dt){
