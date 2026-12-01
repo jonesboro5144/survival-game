@@ -19,17 +19,18 @@
   #journal .done{color:#a8c98a}
   #journal .todo{color:rgba(245,234,210,.75)}
   #threat{background:rgba(0,0,0,.45);border:1px solid rgba(255,138,106,.45);border-radius:8px;padding:6px 10px;font-size:12px;line-height:1.55;min-width:172px;color:#ffb9a0}
-  #minimap{border-radius:50%;border:2px solid rgba(245,234,210,.55);background:rgba(6,12,6,.72);box-shadow:0 0 14px rgba(0,0,0,.6)}
+  #minimap{width:110px;height:110px;border-radius:50%;border:2px solid rgba(245,234,210,.55);background:rgba(6,12,6,.72);box-shadow:0 0 14px rgba(0,0,0,.6)}
   #craftbar{position:absolute;left:50%;bottom:46px;transform:translateX(-50%);display:none;gap:8px;z-index:5;pointer-events:none;font-family:'Courier New',monospace}
   #craftbar .slot{background:rgba(0,0,0,.55);border:1px solid rgba(242,185,92,.7);border-radius:8px;padding:5px 10px;font-size:12px;color:#f5ead2;text-shadow:0 1px 3px #000;white-space:nowrap}
   #craftbar .slot b{color:#ffd98a}
   #craftbar .slot.off{opacity:.42;border-color:rgba(245,234,210,.3)}
-  #eventlog{position:absolute;right:16px;bottom:46px;z-index:5;pointer-events:none;text-align:right;font-family:'Courier New',monospace;font-size:12px;line-height:1.6;text-shadow:0 1px 3px #000}
+  #eventlog{position:absolute;right:16px;bottom:100px;z-index:5;pointer-events:none;text-align:right;font-family:'Courier New',monospace;font-size:12px;line-height:1.6;text-shadow:0 1px 3px #000}
   .bar-row{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:bold}
   .bar{width:150px;height:12px;background:rgba(0,0,0,.55);border:1px solid rgba(245,234,210,.5);border-radius:6px;overflow:hidden}
   .bar>i{display:block;height:100%;border-radius:6px}
   #hp>i{background:#d94f3d}#hunger>i{background:#e8a33d}#warmth>i{background:#e86a2a}#stam>i{background:#7fb069}#thirst>i{background:#4a90d9}
   #inv{display:flex;gap:14px;font-size:16px;font-weight:bold;background:rgba(0,0,0,.45);padding:6px 12px;border-radius:10px;border:1px solid rgba(245,234,210,.35)}
+  #counters{display:flex;gap:10px;font-size:13px;font-weight:bold;background:rgba(0,0,0,.45);padding:5px 12px;border-radius:10px;border:1px solid rgba(245,234,210,.35);color:#ffd98a;letter-spacing:.5px}
   #clockbox{text-align:center;background:rgba(0,0,0,.45);padding:6px 14px 8px;border-radius:10px;border:1px solid rgba(245,234,210,.35)}
   #clockbox .day{font-size:18px;font-weight:bold;letter-spacing:1px}
   #clockbox .tod{font-size:13px;opacity:.9}
@@ -37,8 +38,7 @@
   #clockbox .obj{font-size:12px;color:#ffd98a;margin-top:2px}
   #dial{width:54px;height:54px}
   #msg{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);color:#ffe9b0;font-size:17px;text-shadow:0 1px 4px #000;z-index:5;pointer-events:none;text-align:center}
-  #hint{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);color:rgba(245,234,210,.75);font-size:13px;text-shadow:0 1px 3px #000;z-index:5;pointer-events:none;text-align:center;white-space:nowrap}
-  #overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:10;background:radial-gradient(ellipse at center,rgba(10,18,10,.12),rgba(4,8,4,.55));color:#f5ead2;text-align:center;padding:20px}
+  #hint{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);color:rgba(245,234,210,.75);font-size:13px;text-shadow:0 1px 3px #000;z-index:5;pointer-events:none;text-align:center;white-space:nowrap}  #overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:10;background:radial-gradient(ellipse at center,rgba(10,18,10,.12),rgba(4,8,4,.55));color:#f5ead2;text-align:center;padding:20px}
   #overlay .panel{max-width:560px;background:rgba(8,14,8,.62);border:1px solid rgba(232,180,90,.6);border-radius:16px;padding:28px 36px;box-shadow:0 0 60px rgba(232,140,40,.3)}
   #overlay h1{font-size:58px;letter-spacing:4px;color:#f2b95c;text-shadow:0 0 28px rgba(232,140,40,.75);margin-bottom:2px}
   #overlay h2{font-size:17px;letter-spacing:7px;color:#cfe3b0;font-weight:normal;margin-bottom:14px}
@@ -80,8 +80,9 @@
       <div id="threat">THREAT: none — the forest rests</div>
     </div>
     <div class="rightcol">
-      <div id="inv"><span>🪵 <b id="woodN">0</b></span><span>🫐 <b id="berryN">0</b></span><span>🐟 <b id="fishN">0</b></span><span>🪨 <b id="stoneN">0</b></span><span>🧱 <b id="wallN">0</b></span><span>⭐ <b id="scoreN">0</b></span></div>
-      <div id="clockbox"><div class="day" id="dayN">Day 1</div><canvas id="dial" width="54" height="54"></canvas><div class="tod" id="todN">Dawn</div><div class="wx" id="wxN">☀ Clear skies</div><div class="obj" id="objN">Gather wood &amp; berries</div></div>
+      <div id="inv"><span>🪓 <b id="weaponN">Worn Hatchet +2</b></span><span>🪵 <b id="woodN">0</b></span><span>🫐 <b id="berryN">0</b></span><span>🐟 <b id="fishN">0</b></span><span>🪨 <b id="stoneN">0</b></span><span>🧱 <b id="wallN">0</b></span><span>⭐ <b id="scoreN">0</b></span></div>
+      <div id="counters">SCORE 0 · KILLS 0 · GATHERED 0 · BUILT 0</div>
+      <div id="clockbox"><div class="day" id="dayN">Day 1 / 6</div><canvas id="dial" width="54" height="54"></canvas><div class="tod" id="todN">Dawn</div><div class="wx" id="wxN">☀ Clear skies</div><div class="obj" id="objN">Gather wood &amp; berries</div><div class="obj" id="nightsN">5 nights to rescue</div></div>
       <canvas id="minimap" width="110" height="110"></canvas>
     </div>
   </div>
@@ -91,10 +92,11 @@
     <div class="slot" id="slotFire"><b>[F]</b> Feed fire · 1🪵</div>
     <div class="slot" id="slotEat"><b>[Q]</b> Eat berry / fish · 1🫐🐟</div>
     <div class="slot" id="slotGather"><b>[E]</b> Gather</div>
+    <div class="slot" id="slotCraft"><b>[C]</b> Crafting menu</div>
   </div>
   <div id="eventlog"></div>
   <div id="msg"></div>
-  <div id="hint">WASD / Arrows move &nbsp;·&nbsp; Shift run &nbsp;·&nbsp; Space chop / attack &nbsp;·&nbsp; E gather · drink · fish &nbsp;·&nbsp; Q eat berry / fish &nbsp;·&nbsp; F feed fire &nbsp;·&nbsp; B wall (3 wood) &nbsp;·&nbsp; T trap (2 wood + 1 stone) &nbsp;·&nbsp; P pause</div>
+  <div id="hint">WASD / Arrows move &nbsp;·&nbsp; Shift run &nbsp;·&nbsp; Space chop / attack &nbsp;·&nbsp; E gather · drink · fish &nbsp;·&nbsp; Q eat berry / fish &nbsp;·&nbsp; F feed fire &nbsp;·&nbsp; B wall (3 wood) &nbsp;·&nbsp; T trap (2 wood + 1 stone) &nbsp;·&nbsp; C crafting menu &nbsp;·&nbsp; P pause</div>
   <div id="overlay"></div>
   <div id="dmg"></div>
   <div id="touch">
