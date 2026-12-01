@@ -123,6 +123,68 @@ const SPR_CRATE=makeSprite([
 'MWWWWWWWWWWWWM',
 'MMMMMMMMMMMMMM'],
 {M:'#4a4a4a',W:'#a08050',D:'#6b4a28'});
+// spider: small, fast, purple — climbs over walls, unlike wolves
+const SPR_SPIDER=makeSprite([
+'..LL......LL..',
+'...LL....LL...',
+'....LLLLLL....',
+'..PPPPPPPPPP..',
+'.PPPPPPPPPPPP.',
+'.PPPPPPPPPPPP.',
+'..PPPPPPPPPP..',
+'...LLLLLLLL...',
+'..LL..LL..LL..',
+'..L....L....L.',
+'..............',
+'..............'],
+{P:'#7a4a9a',L:'#4a2a5e'});
+// spider queen: the night-3 boss — big, crowned, red-eyed
+const SPR_SPIDER_QUEEN=makeSprite([
+'.......YY.......',
+'......YYYY......',
+'..LL..YYYY..LL..',
+'...LLPPPPPPPP...',
+'..PPPPPPPPPPPP..',
+'.PPPPPPPPPPPPPP.',
+'.PPPPPPPPPPPPPP.',
+'.PPPPPPPPPPPPPP.',
+'..PPPPPPPPPPPP..',
+'...PPPPPPPPPP...',
+'..LL..LLLL..LL..',
+'..L....LL....L..',
+'..............',
+'..............'],
+{P:'#8a3a7a',L:'#3a1a4a',Y:'#ffd98a'});
+// skeleton: slow, tanky, marches through the dark with a bone club
+const SPR_SKELETON=makeSprite([
+'....WWWWWW....',
+'...WWWWWWWW...',
+'...WKWWWWKW...',
+'...WWWWWWWW...',
+'....WWKKWW....',
+'.....WWWW.....',
+'...WWWWWWWW...',
+'..WWWWWWWWWW..',
+'..WW.WWWWWW...',
+'..WW.WWWWWW...',
+'...W..WW..W...',
+'...WW.WW.WW...',
+'..............',
+'..............'],
+{W:'#e8e4d8',K:'#222'});
+// spike trap: wooden base, three iron spikes — built, not found
+const SPR_TRAP=makeSprite([
+'........................',
+'........................',
+'...I......I......I.......',
+'...II....II....II........',
+'...III..III..III.........',
+'..WWWWWWWWWWWWWWWW.......',
+'..WWWWWWWWWWWWWWWW.......',
+'........................',
+'........................',
+'........................'],
+{I:'#c8ccd2',W:'#6b4a28'});
 function drawCrate(c,camX,camY){
   const sx=c.x-camX,sy=c.y-camY;
   if(sx<-40||sx>W+40||sy<-40||sy>H+40)return;

@@ -11,6 +11,7 @@ window.addEventListener('keydown',e=>{
   if((e.key==='f'||e.key==='F')&&G.state==='playing')doFeedFire();
   if((e.key==='q'||e.key==='Q')&&G.state==='playing')doEat();
   if((e.key==='b'||e.key==='B')&&G.state==='playing')doBuild();
+  if((e.key==='t'||e.key==='T')&&G.state==='playing')doTrap();
 });
 window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
 function startGame(){resetGame();overlay.style.display='none';hud.style.display='flex';document.getElementById('craftbar').style.display='flex';setStatus('playing')}
@@ -57,15 +58,33 @@ function doChop(){
     addFloat(a.x,a.y-40,'-2','#ff6b5e');
     if(a.hp<=0){G.score+=60;addFloat(a.x,a.y-30,'THE ALPHA RETREATS! +60','#ffb347');showMsg('The Alpha retreats — the pack follows!',3);showLog('👑 The Alpha retreats! +60','#ffd98a');G.alpha=null;G.wolves=[]}
   }
+  for(const s of G.spiders){
+    if(dist(fx,fy,s.x,s.y)<58){s.hp-=2;s.flash=.25;s.x+=Math.cos(p.face)*26;s.y+=Math.sin(p.face)*26;hit=true;burst(s.x,s.y,12,'#c0392b',140);
+      addFloat(s.x,s.y-26,'-2','#ff6b5e');
+      if(s.hp<=0){s.dead=true;G.score+=15;addFloat(s.x,s.y-20,'Spider squashed! +15');showLog('🕷 Spider squashed! +15','#a8c98a')}}
+  }
+  G.spiders=G.spiders.filter(s=>!s.dead);
+  for(const s of G.skeletons){
+    if(dist(fx,fy,s.x,s.y)<58){s.hp-=2;s.flash=.25;s.x+=Math.cos(p.face)*26;s.y+=Math.sin(p.face)*26;hit=true;burst(s.x,s.y,12,'#c0392b',140);
+      addFloat(s.x,s.y-26,'-2','#ff6b5e');
+      if(s.hp<=0){s.dead=true;G.score+=20;addFloat(s.x,s.y-20,'Skeleton shattered! +20');showLog('💀 Skeleton shattered! +20','#a8c98a')}}
+  }
+  G.skeletons=G.skeletons.filter(s=>!s.dead);
+  if(G.queen&&dist(fx,fy,G.queen.x,G.queen.y)<88){
+    const q=G.queen;q.hp-=2;q.flash=.25;q.x+=Math.cos(p.face)*20;q.y+=Math.sin(p.face)*20;hit=true;burst(q.x,q.y,14,'#c0392b',150);
+    addFloat(q.x,q.y-46,'-2','#ff6b5e');
+    if(q.hp<=0){G.score+=100;addFloat(q.x,q.y-30,'THE SPIDER QUEEN FALLS! +100','#ffb347');showMsg('The Spider Queen falls — the night is yours!',3);showLog('🕷 The Spider Queen falls! +100','#ffd98a');G.queen=null}
+  }
   if(hit){G.shake=Math.max(G.shake,3);G.hitStop=0.05}
 }
 function doGather(){
   const p=G.player;
-  // drink from a pond (thirst is the fifth survival stat)
+  // ponds give two things: drink when thirsty, fish when full — the second food line
   const pd=nearest(ponds,p.x,p.y,200);
   if(pd&&dist(p.x,p.y,pd.x,pd.y)<pd.rx*0.85){
     if(p.thirst<100){p.thirst=100;G.score+=2;addFloat(p.x,p.y-24,'+thirst','#6ab0e8');showMsg('You drink the cool pond water',2)}
-    else showMsg('You are not thirsty',1.5);
+    else if(G.fishCd>0){showMsg('The fish are not biting yet…',1.5)}
+    else{G.fishCd=2.5;p.fish++;G.flags.fish=true;G.score+=8;burst(p.x,p.y-8,12,'#6ab0e8',110);addFloat(p.x,p.y-24,'+1 fish 🐟','#6ab0e8');showMsg('Caught a fish! Eat it with Q when hungry',2);showLog('🎣 Caught a fish!','#6ab0e8')}
     return}
   const cr=nearest(crates.filter(c=>!c.opened),p.x,p.y,64);
   if(cr){cr.opened=true;G.flags.crate=true;p.wood+=2;p.stone+=1;p.berries+=2;G.score+=15;
@@ -82,14 +101,17 @@ function doGather(){
 function doFeedFire(){
   const p=G.player,f=G.fire;
   if(dist(p.x,p.y,f.x,f.y)<90){
-    if(p.wood>0){p.wood--;f.fuel=Math.min(f.max,f.fuel+34);addFloat(f.x,f.y-40,'Fire roars! +fuel','#ffb347');burst(f.x,f.y-10,16,'#ff9a2a',110);G.score+=2}
+    if(p.wood>0){p.wood--;f.fuel=Math.min(f.max,f.fuel+34);addFloat(f.x,f.y-40,'Fire roars! +fuel','#ffb347');burst(f.x,f.y-10,16,'#ff9a2a',110);G.score+=2;
+      // a well-fed fire grows: Lv.2 and Lv.3 burn brighter and push the dark back
+      if(f.fuel>75&&f.lv<3){f.lv++;showMsg('The fire roars brighter — Fire Lv.'+f.lv+'!',2.5);showLog('🔥 Campfire reached Lv.'+f.lv,'#ffb347')}}
     else showMsg('No wood! Chop a tree first (Space)',2.5);
   } else showMsg('Get closer to the campfire to feed it',2);
 }
 function doEat(){
   const p=G.player;
   if(p.berries>0&&p.hunger<100){p.berries--;p.hunger=Math.min(100,p.hunger+28);addFloat(p.x,p.y-30,'+28 food','#e8a0b4');G.score+=1}
-  else if(p.berries<=0)showMsg('No berries — gather from bushes (E)',2);
+  else if(p.fish>0&&p.hunger<100){p.fish--;p.hunger=Math.min(100,p.hunger+40);addFloat(p.x,p.y-30,'+40 food 🐟','#6ab0e8');G.score+=2;showMsg('Ate a grilled fish — +40 food',2)}
+  else if(p.berries<=0&&p.fish<=0)showMsg('Nothing to eat — gather berries (E) or fish the pond',2);
   else showMsg('You are full',1.5);
 }
 

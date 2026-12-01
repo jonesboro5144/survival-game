@@ -12,10 +12,12 @@ function updateHUD(p){
     document.getElementById('woodN').textContent=p.wood;
     document.getElementById('berryN').textContent=p.berries;
     document.getElementById('stoneN').textContent=p.stone;
+    document.getElementById('fishN').textContent=p.fish;
     document.getElementById('wallN').textContent=G.walls.length;
     document.getElementById('scoreN').textContent=Math.round(G.score);
     document.getElementById('dayN').textContent='Day '+G.day;
     document.getElementById('todN').textContent=timeName()+(isNight()?' · wolves hunt':'');
+    document.getElementById('wxN').textContent=weatherName();
     document.getElementById('objN').textContent=objectiveText();
     dctx.clearRect(0,0,54,54);
     dctx.strokeStyle='rgba(245,234,210,0.6)';dctx.lineWidth=2;
@@ -29,13 +31,16 @@ function updateHUD(p){
     const objs=[
       ['Gather 5 wood',p.wood>=5],
       ['Build a wall',G.walls.length>=1],
+      ['Catch a fish',!!G.flags.fish],
+      ['Set a spike trap',!!G.flags.trap],
       ['Open a supply crate',!!G.flags.crate],
       ['Survive Night 1',G.day>=2]];
     document.getElementById('objList').innerHTML=objs.map(o=>'<div class="'+(o[1]?'done':'todo')+'">'+(o[1]?'✓ ':'○ ')+o[0]+'</div>').join('');
     // craft bar affordability
     document.getElementById('slotWall').className='slot'+(p.wood>=3?'':' off');
     document.getElementById('slotFire').className='slot'+(p.wood>=1&&dist(p.x,p.y,G.fire.x,G.fire.y)<90?'':' off');
-    document.getElementById('slotEat').className='slot'+(p.berries>=1?'':' off');
+    document.getElementById('slotEat').className='slot'+(p.berries>=1||p.fish>=1?'':' off');
+    document.getElementById('slotTrap').className='slot'+(p.wood>=2&&p.stone>=1?'':' off');
     // circular minimap
     const mm=document.getElementById('minimap'),mx=mm.getContext('2d');
     mx.clearRect(0,0,110,110);
@@ -49,7 +54,11 @@ function updateHUD(p){
     for(const c of crates)if(!c.opened)dot(c.x,c.y,'#ffd98a',2.5);
     for(const d of deer)dot(d.x,d.y,'#c9a06a',2);
     for(const w of G.wolves)dot(w.x,w.y,'#ff5a3c',3);
+    for(const s of G.spiders)dot(s.x,s.y,'#c9a0e8',2.5);
+    for(const s of G.skeletons)dot(s.x,s.y,'#e8e4d8',2.5);
+    if(G.queen)dot(G.queen.x,G.queen.y,'#ff2ae8',4.5);
     if(G.alpha)dot(G.alpha.x,G.alpha.y,'#ff2a1a',4);
+    for(const t of G.traps)dot(t.x,t.y,'#c8ccd2',2);
     dot(G.fire.x,G.fire.y,'#ff9a2a',3.5);
     dot(p.x,p.y,'#ffd98a',4);
     mx.strokeStyle='#fff';mx.beginPath();mx.arc(p.x*S,p.y*S+OY,5.5,0,6.29);mx.stroke();
@@ -65,8 +74,8 @@ function showTitle(){
   document.getElementById('eventlog').innerHTML='';G.log=[];
   overlay.innerHTML='<div class="panel"><h1>EMBERWILD</h1><h2>SURVIVE THE NIGHT</h2>'+
     '<p>A dark pine forest. One campfire. Hungry wolves in the dark.<br>Gather wood and berries by day — keep the fire alive, and see how many dawns you can reach.</p>'+
-    '<p class="keys" style="color:#ffd98a">Gather → craft wooden walls → survive the night · the Alpha Wolf hunts from Day 3 · supply crates hide loot · rain falls on even nights</p>'+
-    '<p class="keys"><b>WASD / Arrows</b> move &nbsp;·&nbsp; <b>Shift</b> run<br><b>Space</b> chop trees / fight wolves &nbsp;·&nbsp; <b>E</b> gather berries<br><b>Q</b> eat a berry &nbsp;·&nbsp; <b>F</b> feed the fire with wood<br><b>P / Esc</b> pause &nbsp;·&nbsp; <b>R</b> restart</p>'+
+    '<p class="keys" style="color:#ffd98a">Gather → craft walls &amp; spike traps → survive the night · fish the ponds for food · feed the fire to Lv.3<br>Spiders climb your walls · skeletons march from Day 3 · the Alpha Wolf and the Spider Queen hunt the dark · rain on even nights, fog on odd nights</p>'+
+    '<p class="keys"><b>WASD / Arrows</b> move &nbsp;·&nbsp; <b>Shift</b> run<br><b>Space</b> chop trees / fight &nbsp;·&nbsp; <b>E</b> gather · drink · fish<br><b>Q</b> eat a berry or fish &nbsp;·&nbsp; <b>F</b> feed the fire with wood<br><b>B</b> build wall (3 wood) &nbsp;·&nbsp; <b>T</b> spike trap (2 wood + 1 stone)<br><b>P / Esc</b> pause &nbsp;·&nbsp; <b>R</b> restart</p>'+
     '<p class="big">Press Enter to begin</p>'+
     '<p class="best">Best: '+(best>0?best+' day'+(best>1?'s':''):'— no run yet —')+'</p>'+
     '<button onclick="window.__emberRestart()">BEGIN THE FIRST NIGHT</button></div>';

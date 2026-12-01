@@ -26,17 +26,17 @@ const G={
   day:1, time:0.06,
   dayLen:120,
   score:0, shake:0, flash:0,
-  player:null, fire:null, wolves:[], alpha:null, walls:[], raining:false, log:[], flags:{}, parts:[], floats:[], drops:[],
-  chopT:0, chopCd:0, swing:0, eatCd:0,
+  player:null, fire:null, wolves:[], alpha:null, spiders:[], skeletons:[], queen:null, traps:[], walls:[], raining:false, fog:false, log:[], flags:{}, parts:[], floats:[], drops:[],
+  chopT:0, chopCd:0, swing:0, eatCd:0, fishCd:0,
   msgT:0, spawnT:0, wolfTimer:0, overReason:'', shotMode:false
 };
-function newPlayer(){return{x:WORLD.w/2,y:WORLD.h/2+90,vx:0,vy:0,dir:1,face:0,hp:100,hunger:100,thirst:100,warmth:100,stam:100,wood:2,berries:1,stone:0,moving:false,sprint:false}}
-function newFire(){return{x:WORLD.w/2,y:WORLD.h/2,fuel:70,max:100,flame:1}}
+function newPlayer(){return{x:WORLD.w/2,y:WORLD.h/2+90,vx:0,vy:0,dir:1,face:0,hp:100,hunger:100,thirst:100,warmth:100,stam:100,wood:2,berries:1,stone:0,fish:0,moving:false,sprint:false}}
+function newFire(){return{x:WORLD.w/2,y:WORLD.h/2,fuel:70,max:100,flame:1,lv:1}}
 function resetGame(){
   genWorld();
-  G.day=1;G.time=0.06;G.score=0;G.wolves=[];G.alpha=null;G.walls=[];G.raining=false;G.log=[];G.flags={};G.parts=[];G.floats=[];G.drops=[];
+  G.day=1;G.time=0.06;G.score=0;G.wolves=[];G.alpha=null;G.spiders=[];G.skeletons=[];G.queen=null;G.traps=[];G.walls=[];G.raining=false;G.fog=false;G.log=[];G.flags={};G.parts=[];G.floats=[];G.drops=[];
   G.player=newPlayer();G.fire=newFire();G.state='playing';G.overReason='';
-  G.msgT=0;G.wolfTimer=8;G.chopT=0;G.swing=0;
+  G.msgT=0;G.wolfTimer=8;G.chopT=0;G.swing=0;G.fishCd=0;
   showMsg('Day 1 — gather wood and berries before dark',4);
 }
 function showMsg(t,s){msgEl.textContent=t;G.msgT=s||3}

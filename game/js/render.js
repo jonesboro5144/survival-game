@@ -159,6 +159,51 @@ function drawWolf(w,camX,camY,alpha){
     ctx.fillText('WOLF',sx,sy-26*sc);ctx.textAlign='left';
   }
 }
+/* v3 foes: spiders skitter low with purple glow, skeletons march bone-white,
+   the Queen towers over both with a golden crown */
+function drawSpider(s,camX,camY,queen){
+  const sx=s.x-camX,sy=s.y-camY;
+  const sc=queen?2.1:1;
+  if(sx<-110||sx>W+110||sy<-110||sy>H+110)return;
+  const a=Math.atan2(G.player.y-s.y,G.player.x-s.x);
+  const flip=Math.cos(a)<0;
+  ctx.save();ctx.translate(sx,sy);
+  ctx.fillStyle='rgba(0,0,0,0.4)';ctx.beginPath();ctx.ellipse(4,12*sc,24*sc,7*sc,0,0,6.29);ctx.fill();
+  ctx.save();ctx.scale(sc,sc);
+  const spr=queen?SPR_SPIDER_QUEEN:SPR_SPIDER;
+  drawSprite(spr,0,0,queen?2.4:2,flip);
+  ctx.restore();
+  const ex=Math.cos(a)*22*sc,ey=Math.sin(a)*22*sc;
+  const px=Math.cos(a+1.57)*4*sc,py=Math.sin(a+1.57)*4*sc;
+  const eyeC=queen?'#ff2ae8':'#e8a0ff';
+  ctx.fillStyle=eyeC;
+  ctx.shadowColor=eyeC;ctx.shadowBlur=isNight()?14:4;
+  ctx.beginPath();ctx.arc(sx+ex+px,sy+ey+py,2.6*sc,0,6.29);ctx.arc(sx+ex-px,sy+ey-py,2.6*sc,0,6.29);ctx.fill();
+  ctx.shadowBlur=0;
+  ctx.restore();
+  ctx.font=queen?'bold 13px Georgia':'bold 10px Georgia';ctx.textAlign='center';
+  ctx.fillStyle=queen?'#ff8ae8':'rgba(201,160,232,0.9)';
+  ctx.fillText(queen?'SPIDER QUEEN':'SPIDER',sx,sy-(queen?44:24)*sc);ctx.textAlign='left';
+}
+function drawSkeleton(s,camX,camY){
+  const sx=s.x-camX,sy=s.y-camY;
+  if(sx<-70||sx>W+70||sy<-70||sy>H+70)return;
+  const a=Math.atan2(G.player.y-s.y,G.player.x-s.x);
+  const flip=Math.cos(a)<0;
+  const wob=Math.sin((s.leg||0)/2)*3;
+  ctx.save();ctx.translate(sx,sy+wob);
+  ctx.fillStyle='rgba(0,0,0,0.4)';ctx.beginPath();ctx.ellipse(3,13,18,6,0,0,6.29);ctx.fill();
+  drawSprite(SPR_SKELETON,0,0,2.6,flip);
+  ctx.restore();
+  const ex=Math.cos(a)*16,ey=Math.sin(a)*16;
+  const px=Math.cos(a+1.57)*3.4,py=Math.sin(a+1.57)*3.4;
+  ctx.fillStyle='#9fe8ff';
+  ctx.shadowColor='#9fe8ff';ctx.shadowBlur=isNight()?12:3;
+  ctx.beginPath();ctx.arc(sx+ex+px,sy+ey+py,2.2,0,6.29);ctx.arc(sx+ex-px,sy+ey-py,2.2,0,6.29);ctx.fill();
+  ctx.shadowBlur=0;
+  ctx.fillStyle='rgba(232,228,216,0.9)';ctx.font='bold 10px Georgia';ctx.textAlign='center';
+  ctx.fillText('SKELETON',sx,sy-26);ctx.textAlign='left';
+}
 function drawDeer(d,camX,camY){
   const sx=d.x-camX,sy=d.y-camY;
   if(sx<-70||sx>W+70||sy<-70||sy>H+70)return;
@@ -217,7 +262,7 @@ function drawFire(camX,camY){
   ctx.beginPath();ctx.moveTo(sx-16,sy+10);ctx.lineTo(sx,sy-34);ctx.moveTo(sx+16,sy+10);ctx.lineTo(sx,sy-34);ctx.stroke();
   ctx.fillStyle='#2e2e34';ctx.beginPath();ctx.ellipse(sx,sy-6,9,6,0,0,6.29);ctx.fill();
   if(f.fuel>0){
-    const h=(34+f.fuel*0.3)*f.flame;
+    const h=(34+f.fuel*0.3)*f.flame*(1+0.22*(f.lv-1));
     // outer flame
     let g=ctx.createLinearGradient(sx,sy-h,sx,sy+8);
     g.addColorStop(0,'rgba(255,240,150,0.95)');g.addColorStop(.45,'#ff9a2a');g.addColorStop(1,'rgba(200,60,10,0.9)');
@@ -238,9 +283,11 @@ function drawFire(camX,camY){
     ctx.fillStyle='rgba(220,220,220,0.85)';ctx.font='13px Georgia';ctx.textAlign='center';
     ctx.fillText('fire out — press F with wood',sx,sy-38);ctx.textAlign='left';
   }
-  // fuel bar
+  // fuel bar + fire level
   ctx.fillStyle='rgba(0,0,0,0.55)';ctx.fillRect(sx-30,sy+38,60,6);
   ctx.fillStyle='#ff8a2a';ctx.fillRect(sx-29,sy+39,58*clamp(f.fuel/f.max,0,1),4);
+  if(f.lv>1){ctx.fillStyle='#ffd98a';ctx.font='bold 12px Georgia';ctx.textAlign='center';
+    ctx.fillText('🔥 Lv.'+f.lv,sx,sy+58);ctx.textAlign='left'}
 }
 
 function draw(){
@@ -291,9 +338,13 @@ function draw(){
   for(const t of trees)if(!t.dead)ents.push({y:t.y,k:'tree',o:t});
   for(const d of deer)ents.push({y:d.y,k:'deer',o:d});
   for(const w of G.wolves)ents.push({y:w.y,k:'wolf',o:w});
+  for(const s of G.spiders)ents.push({y:s.y,k:'spider',o:s});
+  for(const s of G.skeletons)ents.push({y:s.y,k:'skeleton',o:s});
+  if(G.queen)ents.push({y:G.queen.y,k:'queen',o:G.queen});
   if(G.alpha)ents.push({y:G.alpha.y,k:'alpha',o:G.alpha});
   for(const c of crates)if(!c.opened)ents.push({y:c.y,k:'crate',o:c});
   for(const w of G.walls)ents.push({y:w.y,k:'wall',o:w});
+  for(const t of G.traps)ents.push({y:t.y,k:'trap',o:t});
   ents.push({y:G.fire.y,k:'fire',o:G.fire});
   ents.push({y:p.y,k:'player',o:p});
   ents.sort((a,b)=>a.y-b.y);
@@ -301,9 +352,13 @@ function draw(){
     if(e.k==='tree')drawTree(e.o,cx,cy);
     else if(e.k==='deer')drawDeer(e.o,cx,cy);
     else if(e.k==='wolf')drawWolf(e.o,cx,cy,false);
+    else if(e.k==='spider')drawSpider(e.o,cx,cy,false);
+    else if(e.k==='skeleton')drawSkeleton(e.o,cx,cy);
+    else if(e.k==='queen')drawSpider(e.o,cx,cy,true);
     else if(e.k==='alpha')drawWolf(e.o,cx,cy,true);
     else if(e.k==='crate')drawCrate(e.o,cx,cy);
     else if(e.k==='wall')drawWall(e.o,cx,cy);
+    else if(e.k==='trap')drawTrap(e.o,cx,cy);
     else if(e.k==='fire')drawFire(cx,cy);
     else drawPlayer(cx,cy);
   }
@@ -343,7 +398,7 @@ function draw(){
     lctx.fillRect(0,0,W,H);
     lctx.globalCompositeOperation='destination-out';
     const f=G.fire;
-    const fr=(90+f.fuel*1.6)*1.15;
+    const fr=(90+f.fuel*1.6)*1.15*(1+0.18*(f.lv-1));
     let rg=lctx.createRadialGradient(f.x-cx,f.y-cy,10,f.x-cx,f.y-cy,fr);
     rg.addColorStop(0,'rgba(0,0,0,1)');rg.addColorStop(.6,'rgba(0,0,0,0.85)');rg.addColorStop(1,'rgba(0,0,0,0)');
     lctx.fillStyle=rg;lctx.beginPath();lctx.arc(f.x-cx,f.y-cy,fr,0,6.29);lctx.fill();
@@ -365,6 +420,16 @@ function draw(){
     for(let i=0;i<3;i++){
       const yy=((performance.now()/26000+i*0.33)%1)*H;
       ctx.fillRect(0,yy,W,60);
+    }
+  }
+  // fog nights: thick drifting banks that hide what moves in them
+  if(G.fog&&G.state!=='title'){
+    for(let i=0;i<4;i++){
+      const fx=((performance.now()/45000*(0.7+i*0.2)+i*0.27)%1.3-0.15)*W;
+      const fy=H*(0.18+i*0.22)+Math.sin(performance.now()/3000+i)*14;
+      const fg=ctx.createRadialGradient(fx,fy,10,fx,fy,340);
+      fg.addColorStop(0,'rgba(200,210,225,0.13)');fg.addColorStop(1,'rgba(200,210,225,0)');
+      ctx.fillStyle=fg;ctx.beginPath();ctx.ellipse(fx,fy,340,66,0,0,6.29);ctx.fill();
     }
   }
   // drifting clouds (soft shadows over the forest)

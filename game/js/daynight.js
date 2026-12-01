@@ -9,8 +9,13 @@ function dayLight(){
   return .25+(t-0.9)/0.1*.75;
 }
 function objectiveText(){
-  if(isNight())return G.alpha?'⚠ The Alpha hunts tonight':'Survive the night — stay by the fire';
+  if(isNight())return G.alpha?'⚠ The Alpha hunts tonight':G.queen?'🕷 The Spider Queen hunts tonight':'Survive the night — stay by the fire';
   if(G.player&&G.player.wood<5)return 'Gather wood for the fire  🪵 '+G.player.wood+'/5';
   return 'Gather wood & berries';
+}
+function weatherName(){
+  if(G.raining)return '🌧 Rain — the fire burns faster';
+  if(G.fog)return '🌫 Fog — things move unseen';
+  return isNight()?'☾ Clear night':'☀ Clear skies';
 }
 

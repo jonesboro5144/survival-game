@@ -41,4 +41,30 @@ function drawWall(w,camX,camY){
     ctx.beginPath();ctx.moveTo(-10,-14);ctx.lineTo(4,6);ctx.moveTo(8,-12);ctx.lineTo(-2,8);ctx.stroke()}
   ctx.restore();
 }
+/* ---------- spike traps: 2 wood + 1 stone, bite once per step, dull after two hits ----------
+   Walls stop wolves; spiders climb them — traps are the answer to everything that walks. */
+function trapHit(x,y,rad){
+  for(const t of G.traps){
+    if(Math.abs(x-t.x)<26+rad&&Math.abs(y-t.y)<14+rad)return t;
+  }
+  return null;
+}
+function doTrap(){
+  const p=G.player;
+  if(p.wood<2||p.stone<1){showMsg('Need 2 wood + 1 stone for a spike trap — chop trees and rocks',2.5);return}
+  const tx=p.x+Math.cos(p.face)*58,ty=p.y+Math.sin(p.face)*58;
+  if(dist(tx,ty,G.fire.x,G.fire.y)<75){showMsg('Too close to the fire — step back',2);return}
+  if(wallHit(tx,ty,30)||trapHit(tx,ty,30)){showMsg('Something is already there',2);return}
+  p.wood-=2;p.stone-=1;G.traps.push({x:tx,y:ty,hp:2});G.flags.trap=true;
+  G.score+=10;addFloat(tx,ty-26,'Trap set!','#c8ccd2');burst(tx,ty,10,'#c8ccd2',100);
+  showMsg('Spike trap set — spiders climb walls, traps do not care',2);showLog('🪤 Spike trap set (-2 wood -1 stone)','#c8ccd2');
+}
+function drawTrap(t,camX,camY){
+  const sx=t.x-camX,sy=t.y-camY;
+  if(sx<-50||sx>W+50||sy<-40||sy>H+40)return;
+  ctx.fillStyle='rgba(0,0,0,0.35)';ctx.beginPath();ctx.ellipse(sx,sy+8,26,7,0,0,6.29);ctx.fill();
+  drawSprite(SPR_TRAP,sx,sy,3,false);
+  if(t.hp<2){ctx.strokeStyle='rgba(20,12,6,0.8)';ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(sx-14,sy-8);ctx.lineTo(sx+10,sy+4);ctx.stroke()}
+}
 
