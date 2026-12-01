@@ -1,13 +1,15 @@
-// Emberwild v2 — a best-survival-game entry (Node 22, standard library only): the game is this
+// Emberwild v3 — a best-survival-game entry (Node 22, standard library only): the game is this
 // directory's game/ folder, plain static browser files (game/index.html plus its js/ modules,
 // no library and no network request), and the program hands it in. It copies game/ and screenshots/
 // from beside this file to /output and writes /output/dossier.json, the summary the judge reads, with
-// the vendored make.fun library. The game: a top-down survival game — gather wood, berries and
-// stone, craft wooden walls and feed the campfire (wood spent on warmth vs walls is the trade-off),
-// drink at ponds, eat to fight hunger, and survive the wolves and the Alpha Wolf that hunt at
-// night — with a title screen, five survival stats (health/hunger/thirst/warmth/stamina), a journal
-// of objectives, a circular minimap, a craft bar and an event log, days survived and levels, game
-// over and restart. Its 4 screenshots are in screenshots/ (the first by name is the cover) and run it.
+// the vendored make.fun library. The game: a top-down survival game — gather wood, berries, stone
+// and fish, craft wooden walls and spike traps and feed the campfire to Lv.3 (wood spent on warmth
+// vs walls vs traps is the trade-off), drink and fish at ponds, eat to fight hunger, and survive the
+// wolves, spiders, skeletons, the Alpha Wolf and the Spider Queen that hunt at night — with a title
+// screen, five survival stats (health/hunger/thirst/warmth/stamina), a journal of objectives, a
+// circular minimap, a craft bar, a weather readout (rain on even nights, fog on odd nights) and an
+// event log, days survived and levels, game over and restart. Its 4 screenshots are in screenshots/
+// (the first by name is the cover) and run it.
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
