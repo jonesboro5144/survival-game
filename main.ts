@@ -21,8 +21,14 @@
 // live HUD run counter (SCORE / KILLS / GATHERED / BUILT), the equipped weapon in the inventory, a
 // DAY x/6 countdown with nights left to rescue, and a Spider Queen boss HP bar ("SPIDER QUEEN
 // 138/228 HP") under a "THE SPIDER QUEEN STIRS" warning banner, staged in a low-HP night shot (HP
-// 28) with floating damage numbers on both sides of the fight. Its 4 screenshots are in
-// screenshots/ (the first by name is the cover: the title screen) and run it.
+// 28) with floating damage numbers on both sides of the fight. v6 is a re-shoot-only
+// upgrade on v5: the cover is now a Queen-breach night fight (?shot=breach, ~1.5x zoom,
+// 28 HP, 28% fuel, a real -22 blade hit and -6 trap hit for 200/228 HP) instead of the
+// title screen; the shot set is breach / daylight gather / crafting menu / victory, the
+// event log is capped at 3 lines, enemy name tags are staggered by foe index, the HUD
+// stat bars carry text labels, and the "Wall built!" float sits above its wall.
+// Its 4 screenshots are in screenshots/ (the first by name is the cover: the breach)
+// and run it.
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
