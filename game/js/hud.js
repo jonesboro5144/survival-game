@@ -1,0 +1,104 @@
+function updateHUD(p){
+    document.getElementById('hp').firstElementChild.style.width=p.hp+'%';
+    document.getElementById('hunger').firstElementChild.style.width=p.hunger+'%';
+    document.getElementById('thirst').firstElementChild.style.width=p.thirst+'%';
+    document.getElementById('warmth').firstElementChild.style.width=p.warmth+'%';
+    document.getElementById('stam').firstElementChild.style.width=p.stam+'%';
+    document.getElementById('hpN').textContent=Math.round(p.hp);
+    document.getElementById('huN').textContent=Math.round(p.hunger);
+    document.getElementById('thN').textContent=Math.round(p.thirst);
+    document.getElementById('waN').textContent=Math.round(p.warmth);
+    document.getElementById('stN').textContent=Math.round(p.stam);
+    document.getElementById('woodN').textContent=p.wood;
+    document.getElementById('berryN').textContent=p.berries;
+    document.getElementById('stoneN').textContent=p.stone;
+    document.getElementById('wallN').textContent=G.walls.length;
+    document.getElementById('scoreN').textContent=Math.round(G.score);
+    document.getElementById('dayN').textContent='Day '+G.day;
+    document.getElementById('todN').textContent=timeName()+(isNight()?' · wolves hunt':'');
+    document.getElementById('objN').textContent=objectiveText();
+    dctx.clearRect(0,0,54,54);
+    dctx.strokeStyle='rgba(245,234,210,0.6)';dctx.lineWidth=2;
+    dctx.beginPath();dctx.arc(27,27,22,0,6.29);dctx.stroke();
+    const ang=G.time*Math.PI*2-Math.PI/2;
+    dctx.fillStyle=isNight()?'#e8e8f5':'#ffd76a';
+    dctx.beginPath();dctx.arc(27+Math.cos(ang)*22,27+Math.sin(ang)*22,6,0,6.29);dctx.fill();
+    dctx.fillStyle='rgba(245,234,210,0.9)';dctx.font='9px Georgia';dctx.textAlign='center';
+    dctx.fillText('☀',27,10);dctx.fillText('☾',27,50);
+    // journal objectives
+    const objs=[
+      ['Gather 5 wood',p.wood>=5],
+      ['Build a wall',G.walls.length>=1],
+      ['Open a supply crate',!!G.flags.crate],
+      ['Survive Night 1',G.day>=2]];
+    document.getElementById('objList').innerHTML=objs.map(o=>'<div class="'+(o[1]?'done':'todo')+'">'+(o[1]?'✓ ':'○ ')+o[0]+'</div>').join('');
+    // craft bar affordability
+    document.getElementById('slotWall').className='slot'+(p.wood>=3?'':' off');
+    document.getElementById('slotFire').className='slot'+(p.wood>=1&&dist(p.x,p.y,G.fire.x,G.fire.y)<90?'':' off');
+    document.getElementById('slotEat').className='slot'+(p.berries>=1?'':' off');
+    // circular minimap
+    const mm=document.getElementById('minimap'),mx=mm.getContext('2d');
+    mx.clearRect(0,0,110,110);
+    mx.save();mx.beginPath();mx.arc(55,55,54,0,6.29);mx.clip();
+    mx.fillStyle='#0c1a0c';mx.fillRect(0,0,110,110);
+    const S=110/WORLD.w,OY=(110-1800*S)/2;
+    const dot=(x,y,c,r)=>{mx.fillStyle=c;mx.beginPath();mx.arc(x*S,y*S+OY,r,0,6.29);mx.fill()};
+    for(const pd of ponds){mx.strokeStyle='rgba(90,143,168,0.9)';mx.beginPath();mx.ellipse(pd.x*S,pd.y*S+OY,pd.rx*S,pd.ry*S,0,0,6.29);mx.stroke()}
+    for(const t of trees)dot(t.x,t.y,'rgba(60,120,50,0.8)',1);
+    for(const w of G.walls)dot(w.x,w.y,'#a08050',2);
+    for(const c of crates)if(!c.opened)dot(c.x,c.y,'#ffd98a',2.5);
+    for(const d of deer)dot(d.x,d.y,'#c9a06a',2);
+    for(const w of G.wolves)dot(w.x,w.y,'#ff5a3c',3);
+    if(G.alpha)dot(G.alpha.x,G.alpha.y,'#ff2a1a',4);
+    dot(G.fire.x,G.fire.y,'#ff9a2a',3.5);
+    dot(p.x,p.y,'#ffd98a',4);
+    mx.strokeStyle='#fff';mx.beginPath();mx.arc(p.x*S,p.y*S+OY,5.5,0,6.29);mx.stroke();
+    mx.restore();
+    mx.strokeStyle='rgba(245,234,210,0.35)';mx.beginPath();mx.arc(55,55,54,0,6.29);mx.stroke();
+  }
+
+/* ---------- screens ---------- */
+function showTitle(){
+  G.state='title';
+  overlay.style.display='flex';hud.style.display='none';
+  document.getElementById('craftbar').style.display='none';
+  document.getElementById('eventlog').innerHTML='';G.log=[];
+  overlay.innerHTML='<div class="panel"><h1>EMBERWILD</h1><h2>SURVIVE THE NIGHT</h2>'+
+    '<p>A dark pine forest. One campfire. Hungry wolves in the dark.<br>Gather wood and berries by day — keep the fire alive, and see how many dawns you can reach.</p>'+
+    '<p class="keys" style="color:#ffd98a">Gather → craft wooden walls → survive the night · the Alpha Wolf hunts from Day 3 · supply crates hide loot · rain falls on even nights</p>'+
+    '<p class="keys"><b>WASD / Arrows</b> move &nbsp;·&nbsp; <b>Shift</b> run<br><b>Space</b> chop trees / fight wolves &nbsp;·&nbsp; <b>E</b> gather berries<br><b>Q</b> eat a berry &nbsp;·&nbsp; <b>F</b> feed the fire with wood<br><b>P / Esc</b> pause &nbsp;·&nbsp; <b>R</b> restart</p>'+
+    '<p class="big">Press Enter to begin</p>'+
+    '<p class="best">Best: '+(best>0?best+' day'+(best>1?'s':''):'— no run yet —')+'</p>'+
+    '<button onclick="window.__emberRestart()">BEGIN THE FIRST NIGHT</button></div>';
+  setStatus('title');
+}
+function showPause(){
+  overlay.style.display='flex';
+  overlay.innerHTML='<div class="panel"><h1 style="font-size:40px">PAUSED</h1>'+
+    '<p>Day '+G.day+' · '+timeName()+' · Score '+Math.round(G.score)+'</p>'+
+    '<p class="keys">The forest waits for no one — except now.</p>'+
+    '<p class="big">Press P to continue</p><button onclick="window.__emberResume()">CONTINUE</button></div>';
+}
+window.__emberResume=function(){if(G.state==='paused')togglePause()};
+
+/* ---------- touch ---------- */
+const touch={mx:0,my:0,run:false};
+const stick=document.getElementById('stick'),nub=document.getElementById('nub');
+if('ontouchstart' in window||navigator.maxTouchPoints>0){document.getElementById('touch').style.display='block'}
+let stickId=null;
+function stickPos(t){
+  const r=stick.getBoundingClientRect();
+  let dx=(t.clientX-(r.left+r.width/2))/44,dy=(t.clientY-(r.top+r.height/2))/44;
+  const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l}
+  touch.mx=dx;touch.my=dy;
+  nub.style.left=(38+dx*36)+'px';nub.style.top=(38+dy*36)+'px';
+}
+stick.addEventListener('touchstart',e=>{e.preventDefault();stickId=e.changedTouches[0].identifier;stickPos(e.changedTouches[0])},{passive:false});
+stick.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches)if(t.identifier===stickId)stickPos(t)},{passive:false});
+function stickEnd(e){for(const t of e.changedTouches)if(t.identifier===stickId){stickId=null;touch.mx=0;touch.my=0;nub.style.left='38px';nub.style.top='38px'}}
+stick.addEventListener('touchend',stickEnd);stick.addEventListener('touchcancel',stickEnd);
+function bindBtn(id,fn){const el=document.getElementById(id);el.addEventListener('touchstart',e=>{e.preventDefault();fn()},{passive:false});el.addEventListener('click',e=>{e.preventDefault();fn()})}
+bindBtn('btnA',()=>{if(G.state==='playing')doChop()});
+bindBtn('btnB',()=>{if(G.state==='playing')doGather()});
+bindBtn('btnC',()=>{if(G.state==='playing')doFeedFire()});
+

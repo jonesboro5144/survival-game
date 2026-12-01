@@ -1,0 +1,188 @@
+/* ---------- update ---------- */
+function update(dt){
+  if(G.state!=='playing')return;
+  const p=G.player,f=G.fire;
+  const prev=G.time;G.time+=dt/G.dayLen;
+  if(G.time>=1){G.time-=1;G.day++;G.score+=50;showMsg('Dawn of Day '+G.day+' — the forest grows hungrier',4);showLog('☀ Dawn of Day '+G.day,'#ffd98a');
+    for(let i=0;i<6;i++)bushes[RI(0,bushes.length-1)].berries=Math.min(4,bushes[RI(0,bushes.length-1)].berries+1);
+    if(G.day>best){best=G.day;try{localStorage.setItem(BEST_KEY,String(best))}catch(e){}}
+  }
+  if(prev<0.52&&G.time>=0.52){showMsg('Night falls — stay near the fire. Wolves are coming.',4);showLog('🌙 Night falls — wolves are coming','#c9a0e8')}
+  let mx=0,my=0;
+  if(keys['w']||keys['arrowup'])my-=1;
+  if(keys['s']||keys['arrowdown'])my+=1;
+  if(keys['a']||keys['arrowleft'])mx-=1;
+  if(keys['d']||keys['arrowright'])mx+=1;
+  if(touch.mx||touch.my){mx+=touch.mx;my+=touch.my}
+  const len=Math.hypot(mx,my);
+  p.moving=len>0.05;
+  p.sprint=(keys['shift']||touch.run)&&p.stam>1&&p.moving;
+  if(len>0.05){mx/=Math.max(1,len);my/=Math.max(1,len);p.face=Math.atan2(my,mx);p.dir=mx<0?-1:1}
+  const sp=p.sprint?205:132;
+  p.x=clamp(p.x+mx*sp*dt,30,WORLD.w-30);
+  p.y=clamp(p.y+my*sp*dt,30,WORLD.h-30);
+  for(const t of trees){if(t.dead)continue;const d=dist(p.x,p.y,t.x,t.y);if(d<t.r+14&&d>0){p.x+=(p.x-t.x)/d*(t.r+14-d);p.y+=(p.y-t.y)/d*(t.r+14-d)}}
+  for(const r of rocks){const d=dist(p.x,p.y,r.x,r.y);if(d<r.r+14&&d>0){p.x+=(p.x-r.x)/d*(r.r+14-d);p.y+=(p.y-r.y)/d*(r.r+14-d)}}
+  // walls block the player too
+  const pw=wallHit(p.x,p.y,13);if(pw){p.x+=pw.x;p.y+=pw.y}
+  p.stam=clamp(p.stam+(p.sprint?-26*dt:(p.moving?-2*dt:14*dt)),0,100);
+  p.hunger=clamp(p.hunger-1.15*dt,0,100);
+  p.thirst=clamp(p.thirst-0.8*dt,0,100);
+  const df=dist(p.x,p.y,f.x,f.y),fireR=90+f.fuel*1.6;
+  const nearFire=df<fireR;
+  if(isNight())p.warmth=clamp(p.warmth+(nearFire?14*dt:-7*dt),0,100);
+  else p.warmth=clamp(p.warmth+(nearFire?8*dt:3*dt),0,100);
+  if(p.hunger<=0)p.hp-=4*dt;
+  if(p.thirst<=0)p.hp-=3*dt;
+  if(p.warmth<=0)p.hp-=6*dt;
+  if(p.hp<=0){p.hp=0;gameOver(p.thirst<=0?'Died of thirst':p.hunger<=0?'Starved in the wild':p.warmth<=0?'Frozen in the dark':G.alpha?'Slain by the Alpha Wolf':'Slain by the wolves');return}
+  if(p.hunger<25&&Math.random()<dt*.3)showMsg('Hungry! Eat berries (Q)',1.5);
+  f.fuel=clamp(f.fuel-(isNight()?1.5:0.8)*dt,0,f.max);
+  f.flame=.7+Math.sin(performance.now()/90)*.15+Math.random()*.15;
+  if(f.fuel<=0&&Math.random()<dt*.2)showMsg('The fire died! Feed it wood (F) — you are freezing',2);
+  if(isNight()){
+    G.wolfTimer-=dt;
+    const want=Math.min(2+Math.floor(G.day/1.5),7);
+    if(G.wolfTimer<=0&&G.wolves.length<want){spawnWolf();G.wolfTimer=R(4,8)}
+    if(G.day>=3&&!G.alpha&&G.time>0.6&&Math.random()<dt*.12)spawnAlpha();
+  } else if(G.wolves.length&&Math.random()<dt*.5){G.wolves.pop();addFloat(p.x,p.y-30,'The wolves retreat at dawn','#a8c98a')}
+  if(G.alpha&&!isNight()){G.alpha=null}
+  updateWolves(dt);
+  updateDeer(dt);
+  if(G.chopCd>0)G.chopCd-=dt;
+  if(G.swing>0)G.swing=Math.max(0,G.swing-dt*3.2);
+  if(G.msgT>0){G.msgT-=dt;if(G.msgT<=0)msgEl.textContent=''}
+  if(G.shake>0)G.shake=Math.max(0,G.shake-dt*22);
+  G.score+=dt*0.5;
+  for(const pt of G.parts){pt.life-=dt;pt.x+=pt.vx*dt;pt.y+=pt.vy*dt;pt.vy+=pt.grav*dt}
+  G.parts=G.parts.filter(pt=>pt.life>0);
+  for(const fl of G.floats){fl.life-=dt;fl.y-=22*dt}
+  G.floats=G.floats.filter(fl=>fl.life>0);
+  for(const l of leaves){l.x+=l.vx*dt;l.y+=l.vy*dt;l.ph+=dt;if(l.y>WORLD.h){l.y=-10;l.x=R(0,WORLD.w)}}
+  for(const m of motes){m.y+=m.vy*dt;m.ph+=dt;if(m.y<-10){m.y=WORLD.h+10;m.x=R(0,WORLD.w)}}
+  for(const c of clouds){c.x+=c.v*dt;if(c.x-c.s>WORLD.w)c.x=-c.s}
+  if(f.fuel>0&&Math.random()<dt*22)G.parts.push({x:f.x+R(-8,8),y:f.y-6,vx:R(-12,12),vy:R(-70,-30),life:R(.6,1.4),c:Math.random()<.5?'#ffb347':'#ff7a2a',s:R(1.5,3.5),grav:-30});
+  if(f.fuel>0&&Math.random()<dt*3)G.parts.push({x:f.x+R(-6,6),y:f.y-26,vx:R(-4,8),vy:R(-26,-14),life:R(1.6,2.6),c:'rgba(160,160,160,0.35)',s:R(5,9),grav:-14});
+  if(isNight()&&Math.random()<dt*6)G.parts.push({x:p.x+R(-400,400),y:p.y+R(-260,260),vx:R(-10,10),vy:R(-8,8),life:R(1.5,3),c:'#d8f79a',s:2,grav:0});
+  // rain on even nights — weather that changes how the night feels
+  G.raining=isNight()&&(G.day%2===0);
+  if(G.raining&&Math.random()<dt*40)G.parts.push({x:p.x+R(-520,520),y:p.y+R(-320,320),vx:-30,vy:330,life:.45,c:'rgba(180,200,230,0.45)',s:1,grav:0,rain:true});
+}
+
+/* ---------- shot modes (deterministic staged scenes) ---------- */
+function clearMsg(){msgEl.textContent='';G.msgT=0}
+function applyShot(){
+  if(!SHOT)return false;
+  G.shotMode=true;
+  resetGame();
+  const p=G.player,f=G.fire;
+  if(SHOT==='start'){
+    // COVER — dusk, the fullest single frame: walls, fire, crate, wolves at the
+    // dark edge, deer, pond, oak mid-chop, full HUD
+    G.state='playing';G.time=0.5;
+    p.x=f.x-40;p.y=f.y+95;p.face=-0.6;p.wood=7;p.berries=4;p.stone=2;p.hp=96;p.hunger=88;p.warmth=94;G.score=120;
+    f.fuel=82;
+    G.walls=[
+      {x:f.x-100,y:f.y+70,horiz:true,hp:3},
+      {x:f.x+10,y:f.y+110,horiz:true,hp:3},
+      {x:f.x+115,y:f.y+40,horiz:false,hp:2}];
+    const t=trees.find(t=>t.kind===1&&!t.dead)||trees[0];
+    t.x=p.x+52;t.y=p.y-38;t.hp=2;
+    crates[0].x=f.x+190;crates[0].y=f.y+130;
+    deer[0].x=p.x-280;deer[0].y=p.y-170;deer[0].state='graze';
+    ponds[0].x=p.x+330;ponds[0].y=p.y-280;
+    G.wolves=[];
+    G.wolves.push({x:f.x-420,y:f.y-190,hp:4,sp:70,state:'stalk',t:4,lunge:0,flash:0,dead:false,ph:1,leg:0});
+    G.wolves.push({x:f.x+430,y:f.y-150,hp:4,sp:70,state:'stalk',t:4,lunge:0,flash:0,dead:false,ph:3,leg:0});
+    G.swing=0.6;G.chopCd=0;
+    addFloat(t.x,t.y-40,'+3 wood');
+    overlay.style.display='none';hud.style.display='flex';document.getElementById('craftbar').style.display='flex';setStatus('playing');
+    showMsg('Dusk — finish the walls before the wolves come',3);
+    showLog('🌲 Day 1 — gather wood & berries','#e8dcc0');
+    showLog('📦 Supply crate spotted nearby','#ffd98a');
+    return true;
+  }
+  if(SHOT==='gather'){
+    // DAY — building: a fresh palisade line, crate, deer, pond, sun
+    G.state='playing';G.time=0.22;
+    p.x=f.x;p.y=f.y+40;p.face=Math.PI/2;p.wood=8;p.berries=5;p.stone=3;p.hunger=90;p.warmth=98;G.score=210;
+    f.fuel=74;
+    G.walls=[
+      {x:f.x-110,y:f.y+80,horiz:true,hp:3},
+      {x:f.x,y:f.y+80,horiz:true,hp:3},
+      {x:f.x+110,y:f.y+80,horiz:true,hp:3}];
+    addFloat(f.x,f.y+54,'Wall built!');
+    crates[0].x=f.x+210;crates[0].y=f.y-70;
+    deer[0].x=p.x-260;deer[0].y=p.y-160;deer[0].state='graze';
+    deer[1].x=p.x+300;deer[1].y=p.y+120;deer[1].state='graze';
+    ponds[0].x=p.x+330;ponds[0].y=p.y-260;
+    overlay.style.display='none';hud.style.display='flex';document.getElementById('craftbar').style.display='flex';setStatus('playing');
+    showMsg('Walls up — the pack will have to break through',3);
+    showLog('☀ Dawn of Day 1','#ffd98a');
+    showLog('🧱 Wall built (-3 wood)','#a8c98a');
+    return true;
+  }
+  if(SHOT==='night'){
+    // NIGHT — combat at the walls: the Alpha and its pack, rain, moon
+    G.state='playing';G.time=0.72;G.day=3;
+    p.x=f.x+70;p.y=f.y+46;p.face=Math.PI;p.wood=6;p.berries=3;p.hunger=64;p.warmth=72;p.hp=82;G.score=486;
+    f.fuel=88;G.raining=true;
+    G.walls=[
+      {x:f.x-120,y:f.y+30,horiz:false,hp:1},
+      {x:f.x+150,y:f.y-40,horiz:false,hp:3}];
+    G.wolves=[];
+    const spots=[[-190,-120],[210,-90],[-240,90],[180,150]];
+    for(let i=0;i<4;i++){const s=spots[i];G.wolves.push({x:f.x+s[0],y:f.y+s[1],hp:4,sp:70,state:'chase',t:0,lunge:0,flash:0,dead:false,ph:i,leg:2})}
+    G.alpha={x:f.x-300,y:f.y-210,hp:10,sp:88,state:'chase',t:0,lunge:0,flash:0,ph:2,leg:0};
+    G.swing=0.6;
+    overlay.style.display='none';hud.style.display='flex';document.getElementById('craftbar').style.display='flex';setStatus('playing');
+    showMsg('⚠ The Alpha Wolf hunts tonight',3);
+    showLog('🌙 Night falls — wolves are coming','#c9a0e8');
+    showLog('👑 The Alpha Wolf has come','#ff8a6a');
+    showLog('🐺 Wolf driven off! +25','#a8c98a');
+    return true;
+  }
+  if(SHOT==='end'){
+    // DAWN — the run ends as light breaks; walls still standing, wolves retreat
+    G.day=4;G.score=612;G.time=0.96;
+    G.walls=[
+      {x:f.x-100,y:f.y+70,horiz:true,hp:2},
+      {x:f.x+110,y:f.y+40,horiz:false,hp:3}];
+    G.wolves=[];
+    G.wolves.push({x:f.x-420,y:f.y-200,hp:4,sp:70,state:'stalk',t:4,lunge:0,flash:0,dead:false,ph:1,leg:0});
+    G.wolves.push({x:f.x+400,y:f.y-180,hp:4,sp:70,state:'stalk',t:4,lunge:0,flash:0,dead:false,ph:3,leg:0});
+    G.player.hp=0;
+    gameOver('Slain by the Alpha Wolf');
+    clearMsg();
+    overlay.querySelector('.panel').style.background='rgba(8,14,8,0.55)';
+    setStatus('gameover');
+    return true;
+  }
+  return false;
+}
+
+/* ---------- main loop ---------- */
+let last=performance.now();
+function loop(now){
+  const dt=Math.min(0.05,(now-last)/1000);last=now;
+  if(G.hitStop>0){G.hitStop-=dt}
+  else if(G.state==='playing'&&!G.shotMode)update(dt);
+  else if(G.state==='playing'&&G.shotMode){
+    G.fire.flame=.7+Math.sin(now/90)*.15+Math.random()*.15;
+    for(const pt of G.parts){pt.life-=dt;pt.x+=pt.vx*dt;pt.y+=pt.vy*dt}
+    if(G.fire.fuel>0&&Math.random()<dt*22)G.parts.push({x:G.fire.x+R(-8,8),y:G.fire.y-6,vx:R(-12,12),vy:R(-70,-30),life:R(.6,1.4),c:'#ffb347',s:R(1.5,3.5),grav:-30});
+    if(G.raining&&Math.random()<dt*40)G.parts.push({x:G.fire.x+R(-520,520),y:G.fire.y+R(-320,320),vx:-30,vy:330,life:.45,c:'rgba(180,200,230,0.45)',s:1,grav:0,rain:true});
+    G.parts=G.parts.filter(pt=>pt.life>0);
+    for(const l of leaves){l.x+=l.vx*dt;l.y+=l.vy*dt;l.ph+=dt}
+    for(const m of motes){m.y+=m.vy*dt;m.ph+=dt}
+  }
+  draw();
+  requestAnimationFrame(loop);
+}
+
+
+/* ---------- boot ---------- */
+genWorld();
+G.player=newPlayer();G.fire=newFire();G.hitStop=0;
+if(!applyShot()){showTitle()}
+requestAnimationFrame(loop);
