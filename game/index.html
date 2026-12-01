@@ -26,6 +26,7 @@
   #craftbar .slot.off{opacity:.42;border-color:rgba(245,234,210,.3)}
   #eventlog{position:absolute;right:16px;bottom:100px;z-index:5;pointer-events:none;text-align:right;font-family:'Courier New',monospace;font-size:12px;line-height:1.6;text-shadow:0 1px 3px #000}
   .bar-row{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:bold}
+  .blab{font-size:11px;letter-spacing:1px;color:#ffd98a;min-width:52px;text-align:right;font-family:Georgia,serif}
   .bar{width:150px;height:12px;background:rgba(0,0,0,.55);border:1px solid rgba(245,234,210,.5);border-radius:6px;overflow:hidden}
   .bar>i{display:block;height:100%;border-radius:6px}
   #hp>i{background:#d94f3d}#hunger>i{background:#e8a33d}#warmth>i{background:#e86a2a}#stam>i{background:#7fb069}#thirst>i{background:#4a90d9}
@@ -70,11 +71,11 @@
   <div id="hud">
     <div class="leftcol">
       <div class="bars">
-        <div class="bar-row">❤ <div class="bar" id="hp"><i style="width:100%"></i></div><span id="hpN">100</span></div>
-        <div class="bar-row">🍖 <div class="bar" id="hunger"><i style="width:100%"></i></div><span id="huN">100</span></div>
-        <div class="bar-row">💧 <div class="bar" id="thirst"><i style="width:100%"></i></div><span id="thN">100</span></div>
-        <div class="bar-row">🔥 <div class="bar" id="warmth"><i style="width:100%"></i></div><span id="waN">100</span></div>
-        <div class="bar-row">⚡ <div class="bar" id="stam"><i style="width:100%"></i></div><span id="stN">100</span></div>
+        <div class="bar-row"><span class="blab">HP</span>❤ <div class="bar" id="hp"><i style="width:100%"></i></div><span id="hpN">100</span></div>
+        <div class="bar-row"><span class="blab">HUNGER</span>🍖 <div class="bar" id="hunger"><i style="width:100%"></i></div><span id="huN">100</span></div>
+        <div class="bar-row"><span class="blab">THIRST</span>💧 <div class="bar" id="thirst"><i style="width:100%"></i></div><span id="thN">100</span></div>
+        <div class="bar-row"><span class="blab">WARMTH</span>🔥 <div class="bar" id="warmth"><i style="width:100%"></i></div><span id="waN">100</span></div>
+        <div class="bar-row"><span class="blab">STAM</span>⚡ <div class="bar" id="stam"><i style="width:100%"></i></div><span id="stN">100</span></div>
       </div>
       <div id="journal"><div class="jtitle">📖 JOURNAL</div><div id="objList"></div></div>
       <div id="threat">THREAT: none — the forest rests</div>
