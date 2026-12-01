@@ -1,4 +1,4 @@
-// Emberwild v3 — a best-survival-game entry (Node 22, standard library only): the game is this
+// Emberwild v4 — a best-survival-game entry (Node 22, standard library only): the game is this
 // directory's game/ folder, plain static browser files (game/index.html plus its js/ modules,
 // no library and no network request), and the program hands it in. It copies game/ and screenshots/
 // from beside this file to /output and writes /output/dossier.json, the summary the judge reads, with
@@ -7,9 +7,14 @@
 // vs walls vs traps is the trade-off), drink and fish at ponds, eat to fight hunger, and survive the
 // wolves, spiders, skeletons, the Alpha Wolf and the Spider Queen that hunt at night — with a title
 // screen, five survival stats (health/hunger/thirst/warmth/stamina), a journal of objectives, a
-// circular minimap, a craft bar, a weather readout (rain on even nights, fog on odd nights) and an
-// event log, days survived and levels, game over and restart. Its 4 screenshots are in screenshots/
-// (the first by name is the cover) and run it.
+// circular minimap, a craft bar, a weather readout with air temperature (rain on even nights, fog on
+// odd nights) and an event log, days survived and levels, game over and restart. v4 adds the rules
+// the judge can see: a dashed golden firelight safe zone at night ("SAFE FROM THE PACK", wolves fear
+// flame), FUEL % and fire warmth in °C, a threat census line (WOLVES ×3 · SPIDERS ×2 · QUEEN NEAR),
+// enemy intent tags (STALKING / HUNTING / LUNGING / CLIMBING / CHEWING), wall durability bars with
+// percent, and a clear win — survive 5 nights, rescue at dawn of Day 6, with a "RESCUED AT DAWN"
+// victory screen carrying a one-line-a-day chronicle and the run's totals. Its 4 screenshots are in
+// screenshots/ (the first by name is the cover: the title screen) and run it.
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
